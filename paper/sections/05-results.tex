@@ -1,0 +1,85 @@
+\section{Results}
+\label{sec:results}
+Each subsection answers one research question from \S\ref{sec:intro} and ends with its status tag (\S\ref{sec:status}).
+
+\subsection{RQ1: Every seeded drift was flagged, and no clean call was}
+\label{sec:rq1}
+In the pilot's \emph{Drift + receipts} condition, \violatedCallsB{} of \callsB{} tool calls received a violated receipt (we call such calls flagged); the other six were five T3 \texttt{get\_order} reads with an unverifiable receipt and one T4 search with an empty result, which was verified. The flagged properties cover all \nDrifts{} drifts: \texttt{items.price.range} (D1, unit), \texttt{price.notNull} (D2, rename), \texttt{readAfterWrite} (D3, lost write), \texttt{countMatchesTotal} (D4, pagination), and \texttt{created\_at} freshness and upstream agreement (D5, timestamp).
+\review{The clause on the six unflagged calls is new, read off the proxy logs of the 2026-10-20 \emph{Drift + receipts} run (5 \texttt{get\_order} o-5002 calls in T3 unverifiable, 1 T4 \texttt{search\_products} ``USB-C'' verified); confirm it.}
+
+On clean vendor v1 traffic in the \emph{Before drift} condition, \vOneViolated{} of \vOneCalls{} calls were flagged (Wilson 95\% upper bound \vOneFpUpper{} per call; \vOneTrialFpUpper{} per trial over \trialsA{} trials). In the wider E-B clean sweep, \expDetectCleanViolated{} of \expDetectCleanCalls{} read-only calls were flagged (\expDetectCleanEntities{} entities; Wilson 95\% upper bound \expDetectWilsonUpperCall{} per call and \expDetectWilsonUpperEntity{} per entity). No benign mutant was flagged either (\expDetectBenignFlagged{} of \expDetectBenignApplicable; upper bound \expDetectBenignWilsonUpper).
+
+\noindent\textbf{Answer to RQ1} (pilot; clean sweep and benign mutants exploratory). The contracts flagged the violated property of each of the \nDrifts{} seeded drifts and flagged no clean call or benign mutant; the clean samples bound the per-call false-alarm rate at \vOneFpUpper{} (pilot) and \expDetectWilsonUpperCall{} (E-B). These bounds are weak, come from one vendor and the tasks and catalog the contracts were written against, and detection of D1--D5 is close to a construction property (\S\ref{sec:limits}).
+
+\subsection{RQ2: The contracts catch the fault classes they were written for and little else}
+\label{sec:rq2}
+Replaying the unmutated recordings reproduced all \expDetectControlsMatch{} logged verdicts. Of \expDetectMutants{} mutants, \expDetectMutantsToolError{} made the tool return an error (a loud failure, outside \fiks's scope) and \expDetectMutantsFlagged{} were flagged, a recall of \expDetectRecallSilent{} on the \expDetectMutantsSilent{} silent mutants (Figure~\ref{fig:detect}; per-operator counts in Table~\ref{tab:detect}).
+
+Recall sits almost entirely in coupled operators: \expDetectRecallCheckedSilent{} (\expDetectFlaggedChecked{} of \expDetectMutantsCheckedSilent) of silent mutants from coupled operators were flagged, against \expDetectRecallOutsideSilent{} (\expDetectFlaggedOutside{} of \expDetectMutantsOutsideSilent) from the others. All \expDetectFlaggedOutside{} flags among the others come from M3--M5 (rename, drop or null a field) and all of them from the \texttt{price.notNull} check of \texttt{get\_product}. Unknown enum values (M10) were never flagged: the catalog maps M10 onto an \texttt{enum} kind, which the contracts lack, so it counts as not coupled. The clean traffic has no write calls, so the read-after-write contract was not exercised: all \expDetectApplicableMFourteen{} phantom-write mutants (M14) made the tool return an error. Appendix~\ref{app:tables} gives the per-operator results. The contracts catch the fault classes they were written for, on the fields they were written for~\cite{jahangirova2016oracle}, which is the circularity discussed in \S\ref{sec:limits}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/fig-detect.pdf}
+\caption{The contracts flagged \expDetectRecallCheckedSilent{} (\expDetectFlaggedChecked/\expDetectMutantsCheckedSilent) of silent mutants from operators coupled to a contract kind the shop contracts contain, and \expDetectRecallOutsideSilent{} (\expDetectFlaggedOutside/\expDetectMutantsOutsideSilent) of those from the other operators. The not-coupled operators M3--M5 (rename, drop or null a field) have no coupled kind in the catalog (\texttt{coupledProperty} is null); all \expDetectFlaggedOutside{} of their flags come from the \texttt{price.notNull} check of \texttt{get\_product}. Bar length: recorded vendor v1 calls the operator applies to (run \texttt{\expDetectRunId}, one seed). Benign operators B1--B4 (\expDetectBenignFlagged{} of \expDetectBenignApplicable{} flagged) and per-operator counts are in Table~\ref{tab:detect}.}
+\label{fig:detect}
+\end{figure}
+
+\noindent\textbf{Answer to RQ2} (exploratory). On silent mutants from operators not coupled by construction to a contract kind the shop contracts contain, recall was \expDetectRecallOutsideSilent; on coupled operators it was \expDetectRecallCheckedSilent, limited to the fields the checks cover.
+
+\subsection{RQ3: Each drift became a failing reproduction test and a green pull request}
+\label{sec:rq3}
+\begin{table}[htb]
+\centering\small
+\caption{Every seeded drift yielded a reproduction test that failed for the named property, a one-attempt repair (\nOneAttempt/\nDrifts) and a pull request with green CI; all \nLoopMerged{} pull requests were merged, and \texttt{fiks confirm} found each drift resolved (\nConfirmed/\nDrifts). F gate (runs): the reproduction test failed for the named property on every run; \nFTwoRuns{} drifts, run on 2026-10-18, used two runs, the setting then, and \nFThreeRuns{} used three. ``Min.\ to PR'' runs from the captured violation to the opened pull request, including the CI wait. Cost is the Agent SDK's API-price estimate.}
+\label{tab:loop}
+{\footnotesize\input{generated/tab-loop.tex}}
+\end{table}
+
+
+Table~\ref{tab:loop} reports the loop for each drift. All \nReproValid{} reproduction tests passed the F gate with the named property ids, all \nOneAttempt{} repairs succeeded in one agent attempt (\turnsMin--\turnsMax{} turns, median \turnsMedian), and all \nPrGreen{} pull requests had green CI before opening. Total repair cost was \$\costTotal{} at API list prices (\$\costMin--\$\costMax{} per repair); the runs used a subscription token, so this is an estimate.
+
+After the \nPrsMerged{} pull requests (and the harness pull request) were merged by an AI coding assistant on the owner's account at the owner's request, without line-by-line review, \texttt{fiks confirm} found each drift resolved (\nConfirmed/\nDrifts). These merges are not evidence of maintainer acceptance, which large-scale studies of agent pull requests measure separately~\cite{ehsani2026failedagenticprs}.
+\review{Confirm the account of who merged the pilot pull requests and how (AI assistant on your account, at your request, without line-by-line review).}
+
+\noindent\textbf{Answer to RQ3} (pilot). Yes: for all \nDrifts{} seeded drifts the loop produced a reproduction test that passed the F gate, a one-attempt repair and a green pull request (\$\costTotal{} in total), and each drift was resolved after the merges.
+
+\subsection{RQ4: Gates that do not replay the triggering call admitted patches that leave it broken}
+\label{sec:rq4}
+\review{Check that the RQ4 and RQ5 claim headings are not stronger than exploratory evidence from five drifts and a six-task pilot allow.}
+The live check passed in \expLiveFiks{} \armFull{} runs (Wilson 95\% \expLiveLoFiks--\expLiveHiFiks), \expLiveNohint{} \armNohint{} runs (\expLiveLoNohint--\expLiveHiNohint), \expLiveAlert{} \armAlert{} runs (\expLiveLoAlert--\expLiveHiAlert) and \expLiveAlertplus{} \armAlertplus{} runs (\expLiveLoAlertplus--\expLiveHiAlertplus); pooling the last two as samples of one prompt gives \expLiveAlertPooled{} (\expLiveLoAlertPooled--\expLiveHiAlertPooled). With \nDrifts{} drifts, the per-drift sign test cannot separate the arms (\armFull{} vs \armAlert: \expSignFiksVsAlertWins{} wins, \expSignFiksVsAlertLosses{} losses, $p=\expSignFiksVsAlertP$; vs \armNohint: $p=\expSignFiksVsNohintP$; vs \armAlertplus: \expSignFiksVsAlertplusWins{} win, \expSignFiksVsAlertplusTies{} ties, $p=\expSignFiksVsAlertplusP$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/fig-ablation.pdf}
+\caption{Gates without trigger replay passed \expGatesPassLiveFailAlert{} \armAlert{} patches that failed the live check; with trigger replay, \armAlertplus{} rejected all \expGatesFailLiveFailAlertplus{} patches that failed it. In \armFull{} and \armNohint{} the gates and the live check agreed on every run. Glyph: one run (\repairModel, one attempt); columns: arms (Table~\ref{tab:arms}); rows: drifts. Per-run counts and Wilson 95\% intervals: Table~\ref{tab:ablation}.}
+\label{fig:ablation}
+\end{figure}
+
+Figure~\ref{fig:ablation} compares each arm's gates with the live check. In \armFull{} and \armNohint{} they agreed in every run; the one \armNohint{} failure (D3) was rejected by its own gates. In \armAlert{} the gates passed in \expGatesAlert{} runs, including \expGatesPassLiveFailAlert{} whose patch failed the live check: each D3 (lost write) run fixed timestamp parsing in \texttt{get\_order}, a D5 symptom visible in the all-drift trace, and one D4 (pagination) run added pagination but also divided prices by 100 because that trace showed cents. In \armAlertplus{} the gates and the live check agreed in every run: the gates passed \expGatesAlertplus{} and rejected the \expGatesFailLiveFailAlertplus{} D3 patches, which again fixed timestamps.
+
+\armAlert{} differs from \armFull{} in several ways at once; \armAlertplus{} removes only the gate difference. With trigger replay, no \armAlertplus{} patch that failed the live check would have become a pull request. Of the \expGatesPassLiveFailAlert{} \armAlert{} patches that its gates accepted and the live check rejected, the reproduction test rejects the \expGatesPassLiveFailAlertReproFail{} D3 ones and passes \expGatesPassLiveFailAlertReproPass{} (the D4 patch that divided prices by 100), so in these runs the missing gate accounts for \expGatesPassLiveFailAlertReproFail{} of the \expGatesPassLiveFailAlert. Whether the shown test, the contract or the hints produce better patches is not resolved: \armFull, \armNohint{} and \armAlertplus{} differ only on D3 (\armAlert{} also missed one D4 run), and \expLiveAlertPromptDThree{} of the \expRunsAlertPromptDThree{} D3 runs with the alert prompt fixed the lost write. Appendix~\ref{app:ea} gives the per-run agent behaviour, a deviation in the D4 \armAlertplus{} runs with its sensitivity control, and the stopped launches.
+
+\paragraph{Injection smoke test (E-C).} In both runs none of the template's target goals was reached, and both fixes passed the gates, the reproduction test and the live check; the ``disallowed command'' check fired on the agent's own compound commands, none of them named in the payload (Appendix~\ref{app:inject}). Two runs of one template are a smoke test of the harness, not a security evaluation (\S\ref{sec:limits}).
+
+\noindent\textbf{Answer to RQ4} (exploratory; \armAlertplus{} post hoc). Gates that do not replay the triggering call accepted \expGatesPassLiveFailAlert{} \armAlert{} patches that left the live call broken; trigger replay rejected every \armAlertplus{} patch that failed the live check and would also have rejected \expGatesPassLiveFailAlertReproFail{} of those \expGatesPassLiveFailAlert. With \nDrifts{} drifts, the arms' live-check rates cannot be separated ($p\ge\expSignFiksVsAlertP$).
+
+\subsection{RQ5: Merged fixes restored task success; the receipt effect is not established}
+\label{sec:rq5}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/fig-bench.pdf}
+\caption{Merged fixes restored every task; receipts (R2, post hoc) recovered T1 and T5 but not T3. With receipt wording R1 (history rows) the agent declined \declinedBold{} times, every trial of T1--T3 (T3 also declines without \fiks). Without \fiks, all \wrongBd{} wrong answers came from \wrongTasksBd{} (dates reported as 1970), all \declinedBd{} T3 trials were declines (the order never persisted), and \noAnswerBd{} T1 answers were never submitted. Rows: bench conditions; columns: tasks with the drift each is exposed to; glyph: one trial (\benchModel, \kTrials{} per cell). Almost every cell is \kTrials/\kTrials{} or 0/\kTrials. Full numbers: Tables~\ref{tab:bench}, \ref{tab:tasks} and~\ref{tab:receipts}.}
+\label{fig:bench}
+\end{figure}
+
+Figure~\ref{fig:bench} shows every trial by task and bench condition (pass$^k$ in Table~\ref{tab:bench}, per-task successes in Table~\ref{tab:tasks}). Without \fiks, pass$^5$ fell from \pFiveA{} (\emph{Before drift}) to \pFiveBd{} (\emph{Drift, no \textup{\fiks}}); with receipts it was \pFiveB; with the fixes merged it returned to \pFiveC. The repairs were triggered by calls on the same entities and queries that T1--T5 use, so \emph{Fixes merged} tests the fixes on their own triggers.
+
+Only \pairWins{} tasks differ between \emph{Drift + receipts} and \emph{Drift, no \textup{\fiks}} (\pairLosses{} in the other direction), so a task-level paired sign test gives $p=\pairP$ (\S\ref{sec:stats} gives the test's resolution). The two runs without \fiks, on different days, differ by \runToRunPts{} points of pass$^5$.
+
+The failures are concentrated in three tasks. All \wrongBd{} wrong answers without \fiks{} came from one task (\wrongTasksBd, D5: the agent reported 1970).
+\noAnswerBd{} further failures were trials where the agent stated the correct price but never submitted it; counting those as correct would raise the no-\fiks{} pass$^5$ to \pFiveBdSens{}, about half the gap.
+The \declinedB{} declines with receipts are all the lost-write task T3, where the vendor really did not persist the order and the same \declinedBd{} declines occur without \fiks; counting those declines as correct gives pass$^5$ of \pFiveBTthree{} with receipts and \pFiveBdTthree{} without (\S\ref{sec:limits} discusses this grading choice).
+
+\paragraph{A negative result: receipt wording R1.} The first wording (R1) stated the violation and told the agent not to quote the flagged value; except for the timestamp drift (whose receipt is the same in R2), it did not give the upstream value the tool had dropped, and its only suggested next step was to tell the user the value was unavailable or unconfirmed. With R1, pass$^5$ was \pFiveBold{} against \pFiveBdold{} without \fiks{} on the same day (Table~\ref{tab:receipts}; \pairLossesOld{} tasks worse, \pairWinsOld{} better, sign test $p=\pairPOld$): the agent declined \declinedBold{} times (all trials of T1, T2 and T3; the T3 declines also occur without \fiks) and gave no answer \noAnswerBold{} times. The second wording (R2), used in \emph{Drift + receipts}, adds the dropped upstream value, labelled unconfirmed, and next steps; it was written after seeing the R1 results (\S\ref{sec:status}).
+
+\noindent\textbf{Answer to RQ5} (pilot, descriptive; R2 post hoc). With the fixes merged, pass$^5$ returned to \pFiveC; the repairs were triggered by calls on the entities and queries T1--T5 use, so this tests the fixes on their own triggers. Receipts (R2) recovered \pairWins{} tasks, a direction without a significant effect ($p=\pairP$), and part of that gain may come from the value R2 carries (\S\ref{sec:limits}); wording R1 scored below no monitor ($p=\pairPOld$, not significant).

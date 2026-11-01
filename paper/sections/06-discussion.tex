@@ -1,0 +1,8 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Replaying the triggering call.} In E-A, trigger replay changed which patches would have become pull requests: it rejects \expGatesPassLiveFailAlertReproFail{} of the \expGatesPassLiveFailAlert{} \armAlert{} patches whose gates passed and whose live check failed (\S\ref{sec:rq4}). A repair loop that starts from a runtime violation already holds the call for such a gate, but the gate guards only the triggering property, so the other properties still need their own checks (\S\ref{sec:limits}).
+
+\paragraph{Legitimate vendor evolution.} A fixed contract cannot tell a vendor fault from an intended change, and the pilot always proposed a code fix. A contract-update outcome is designed but unevaluated; the draft protocol includes benign evolution as an exploratory arm (\S\ref{sec:protocol}).
+
+\paragraph{Failure classes outside scope.} \fiks{} addresses silently wrong successful results and unpersisted writes (\texttt{readAfterWrite}). It does not address servers that die mid-task, error results whose action actually succeeded, lost responses, timeouts, duplicated side effects after retries, permission drift, or approvals that no longer cover an action.

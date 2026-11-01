@@ -1,0 +1,12 @@
+Agent tools can fail silently: a Model Context Protocol (MCP) server returns a well-formed success whose content is wrong, as when its upstream API changes behaviour but not its schema.
+Monitors warn the current agent; the tool stays broken for later ones.
+\fiks{} turns such failures into reviewable fixes.
+Its proxy checks each successful result against an outcome contract, including upstream agreement and read-after-write, and returns a receipt.
+A violation becomes a deterministic reproduction test that must fail on current code for the named property, and a tool-restricted coding agent repairs the server.
+\fiks{} opens a pull request only after that test, the contract suite, stored traces, typecheck, lint and CI on the exact commit pass; it never merges.
+In a pilot with \nDrifts{} seeded drifts on a mock vendor with an unchanged spec, \fiks{} flagged all \nDetected, built a valid fail-first reproduction test and got a green-CI pull request in one attempt for each (\minsMin--\minsMax{} min from violation to PR).
+In a \nTasks-task, \kTrials-trial agent bench, pass$^5$ was \pFiveBd{} without \fiks, \pFiveB{} with receipts (wording chosen post hoc) and \pFiveC{} with fixes merged; the receipt effect is not established ($p=\pairP$), and an earlier wording did worse than no monitor (also not significant).
+In exploratory runs the contracts flagged only \expDetectRecallOutsideSilent{} of silent mutants from operators not coupled to a contained contract kind.
+In an exploratory ablation, a live check re-running the triggering call on the drifted vendor passed for \expLiveFiks{} repairs given \fiks's full input (reproduction test, contract and prompt hints) and \expLiveAlert{} given only an alert and the trace ($p=\expSignFiksVsAlertP$).
+Gates that do not replay that call accepted \expGatesPassLiveFailAlert{} alert-arm patches that failed this check (a replay would have rejected \expGatesPassLiveFailAlertReproFail); with the same prompt, a replay gate rejected all \expGatesFailLiveFailAlertplus{} failing patches in \expRunsAlertplus{} new runs (post-hoc arm).
+We release a draft pre-registration for a confirmatory study not yet run.

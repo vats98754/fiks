@@ -1,0 +1,10 @@
+\section{Planned confirmatory study}
+\label{sec:protocol}
+
+The draft protocol (\texttt{paper/prereg/PREREG.md}) becomes binding only when tagged \texttt{prereg-v1}; none of its runs has been performed. It compares \fiks{} with two alternatives on the same monitor, model, budget and sandbox. L1 uses the same agent and gates with a pre-PR replay of the triggering trace but no visible reproduction test. COMP is monitor $\rightarrow$ alert $\rightarrow$ coding agent $\rightarrow$ PR $\rightarrow$ CI with source-run replay.
+
+Four hypotheses form the confirmatory family (Holm, FWER 0.05). H1 extends RQ1: fewer than 2\% of at least 1{,}500 blind-authored catalog entities give rise to any false positive. H2 concerns reproduction-test quality: the trace-derived reproduction test separates correct from incorrect patches better than an agent-written fail-first test. H3 and H4 extend RQ4: \fiks{} exposes fewer green-but-incorrect pull requests than L1 and than COMP, with a correct-PR loss no larger than 0.10. The draft's own power analysis states that if the true correct-PR cost is 0.03--0.05 or the true harm gap is 0.05, H3 and H4 are more likely than not to come out ``not established''.
+
+Drifts are authored blind to the contracts and applied by a third-party injector. Benign evolution, frozen mutation operators, four real silent-failure bugs in public MCP servers and an adversarial-trace suite are exploratory arms. The receipt effect appears only as an optional exploratory run, and maintainer acceptance is outside the protocol.
+\review{The hypotheses, margins and analysis plan become binding when you tag \texttt{prereg-v1}. Read \texttt{paper/prereg/PREREG.md} and approve or change them first.}
+\review{The text does not say how L1 relates to \armAlertplus{} (the structure review flags this). State the relation, or confirm that none is intended.}

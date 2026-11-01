@@ -1,0 +1,49 @@
+\section{Related work and novelty boundary}
+\label{sec:related}
+
+\paragraph{Silent failures and agent benchmarks.} MCP fault studies classify silent faults from issue threads but do not reproduce or repair them~\cite{owotogbe2026mcpfaults}. The robustness studies in \S\ref{sec:why} evaluate how the agent responds to bad tool output~\cite{singh2026scapegoats,zhu2026toolmaze,yang2026overreliance}, not how the tool gets fixed, and $\tau$-bench's tools are deterministic functions over JSON databases~\cite{yao2024taubench}.
+
+\paragraph{Runtime monitors.} Outcome Monitors check results and give the agent recovery affordances, explicitly without repairing the tool~\cite{panthi2026outcomemonitors}; verimcp re-derives outcomes after git, file and CI calls~\cite{verimcp}; a tool wrapper combining postcondition verification, verify-before-retry and idempotency keys reduced duplicate actions in simulation~\cite{mansoor2026verifiedtoolcalls}. Action-side enforcement such as AgentSpec checks planned actions instead of results~\cite{agentspec}. \fiks{}'s receipt step belongs to this line and is not new on its own.
+
+\paragraph{Specification, contract and data validation.} Consumer-driven contracts need the provider to run consumer pacts~\cite{pact-how-it-works}; schema-derived fuzzing finds schema violations~\cite{hatfielddodds2022schemathesis}. Large-scale studies count breaking changes in library APIs~\cite{xavier2017apibreak,kong2025npm}. Data validation systems enforce similar presence, range and distribution checks on batches~\cite{tfdv-2019}, and invariant inference goes back to Daikon~\cite{daikon}. Record/replay tools turn captured traffic into regression tests whose oracle is the old response~\cite{keploy}; when the recording is made after the drift, that oracle encodes the bug.
+
+\paragraph{Reproduction and repair.} Issue-to-test generation is hard, and its validity is judged by fail-to-pass execution~\cite{libro,mundler2024swtbench,otter}. In a self-healing agent harness, 55\% of gate-rejected instruction changes improved their trigger while regressing a protected case~\cite{tayebati2026selfhealingharness}. Repair systems start from issues~\cite{swe-agent,agentless}, from compile errors after a dependency bump~\cite{reyes2025byam}, or from an upstream breaking change with no localizing failing test~\cite{yang2026deprepair}. Structured upstream evidence helps dependency repair while raw evidence hurts~\cite{yang2026deprepair}; \fiks{} gives the agent a reproduction test built from the trace, although the pilot prompt also included the raw upstream responses (\S\ref{sec:repair}).
+
+\paragraph{Production-driven and commercial loops.} ClearView patched deployed software from learned invariants~\cite{perkins2009clearview}; Itzal validated production-driven patches on traffic~\cite{durieux2016itzal}; SapFix shipped detect--test--repair with human approval~\cite{marginean2019sapfix-paper}. In 2026, observability and alerting products open fix pull requests from errors, incidents or LLM scans and iterate on CI after opening~\cite{sentry-seer-issue-fix,posthog-anatomy-pr,devin-oncall,langsmith-changelog-2026}, and some measure recurrence after fixes~\cite{cleric-verifying-fixes}. AegisFlow detects silent pipeline drift statistically and deploys validated patches autonomously for pre-approved failure classes~\cite{awan2026aegisflow}. A granted patent claims language-model repair of a detected issue from its error information, with dependent claims adding a pull request accompanied by a software test~\cite{msft-us12711009}.
+
+\paragraph{What is and is not new.} Table~\ref{tab:matrix} compares the closest systems by loop step, from their documentation or papers; each step exists somewhere. In the sources we reviewed (searched up to 2026-10-21; patent databases only partly searched), we found no system that combines: a trigger that is a deterministic contract violation in a \emph{successful} tool result, checked per call against the raw upstream exchange; a committed test that must fail first for the named property; and all gates, including CI on the exact commit, before the pull request opens, with a receipt to the agent while the fix is pending. We claim only that combination; whether it outperforms a composition of existing parts is the question of \S\ref{sec:protocol}.
+\review{The novelty boundary is your claim to defend: patents were only partly searched (Google Patents, Espacenet and Patentscope not searched). Re-check before submission.}
+
+\begin{table}[t]
+\centering\footnotesize
+% Glyphs drawn with TikZ so they do not depend on the text font (lmodern, T1).
+\newcommand{\mY}{\tikz[baseline=-0.55ex]\fill (0,0) circle (0.62ex);}
+\newcommand{\mP}{\tikz[baseline=-0.55ex]{\fill (0,0) ++(90:0.62ex) arc (90:270:0.62ex) -- cycle; \draw[line width=0.4pt] (0,0) circle (0.62ex);}}
+\newcommand{\mN}{\tikz[baseline=-0.55ex]\draw[line width=0.4pt] (0,0) circle (0.62ex);}
+\caption[Loop steps covered by the closest systems]{No compared system covers every loop step; elsewhere the fail-first gate (F) and the pre-PR gates are partial, absent or undocumented (?). \mY{} documented; \mP{} partial or different form; \mN{} not done, or not mentioned in the sources we read (absence from documentation is not proof); ? the sources leave open whether the step is done or meets the column's criterion (not counted as absent). Semantic: semantic check of a successful result; Receipt: verdict to the agent; Trace: raw upstream exchange captured; Test: a reproduction test is produced; F: the test must fail first for the stated reason; Gates: suite and CI pass before the PR; Confirm: recurrence checked after the fix.}
+\label{tab:matrix}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l ccc cc cccc}
+\toprule
+ & \multicolumn{3}{c}{Detect} & \multicolumn{2}{c}{Reproduce} & \multicolumn{4}{c}{Repair and ship} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-10}
+System & Semantic & Receipt & Trace & Test & F & Fix & Gates & PR & Confirm \\
+\midrule
+\fiks{} (this paper) & \mY & \mY & \mY & \mY & \mY & \mY & \mY & \mY & \mY \\
+\midrule
+Outcome Monitors~\cite{panthi2026outcomemonitors} & \mY & \mY & \mN & \mN & \mN & \mN & \mN & \mN & \mN \\
+verimcp~\cite{verimcp} & \mY & \mY & \mP & \mN & \mN & \mN & \mN & \mN & \mN \\
+AegisFlow~\cite{awan2026aegisflow} & \mY & \mN & \mP & \mN & \mN & \mY & \mP & \mN & \mY \\
+LangSmith Engine~\cite{langsmith-changelog-2026} & \mP & \mN & \mP & \mN & \mP & \mY & \mN & \mY & \mY \\
+Cleric~\cite{cleric-verifying-fixes} & \mP & \mN & \mP & \mN & \mN & \mY & ? & \mY & \mY \\
+PostHog Self-driving~\cite{posthog-anatomy-pr} & \mN & \mN & \mP & \mY & ? & \mY & \mN & \mY & ? \\
+Sentry Seer~\cite{sentry-seer-issue-fix} & \mN & \mN & \mP & \mP & \mN & \mY & \mN & \mY & \mN \\
+Keploy~\cite{keploy} & \mN & \mN & \mY & \mY & \mN & \mN & \mN & \mN & \mN \\
+SapFix~\cite{marginean2019sapfix-paper} & \mN & \mN & \mP & \mY & \mP & \mY & \mP & \mY & \mN \\
+Itzal~\cite{durieux2016itzal} & \mP & \mN & \mP & \mN & \mP & \mY & \mP & \mP & \mN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\review{Table~\ref{tab:matrix} rows for commercial products come from their documentation. Spot-check the cells you will be asked about.}
+\review{The Table~\ref{tab:matrix} legend now separates the hollow circle (not done, or not mentioned in the sources) from ? (the sources leave open whether the step is done or meets the criterion); this is our reading of the original ``documentation silent'' legend, so check that each ? and hollow-circle cell fits its new definition, and check the caption's takeaway and the glosses for ``Test'' and ``Confirm''.}

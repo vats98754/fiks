@@ -30,7 +30,7 @@ OUT = os.path.join(ROOT, 'paper', 'generated')
 PRS = os.path.join(ROOT, 'paper', 'results', 'pilot', 'prs.json')
 SHOP = 'vats98754/shop-mcp'
 
-# Runs used by the paper. "v2" receipts are the final wording; "v1" the first wording (history).
+# Runs used by the paper. "v2" receipts are the final wording (R2 in the paper); "v1" the first wording (R1, history).
 RUNS = {
     'A': 'A_v1_20261020T223642',
     'B': 'B_v2_20261020T224015',
@@ -40,11 +40,23 @@ RUNS = {
     'Bold': 'B_v2_20261018T093754',
     'Bdold': 'B_v2_direct_20261018T094446',
 }
+# Bench condition names (paper glossary, RESTRUCTURE.md); log folders keep the phase ids A, B-direct, B, C.
 LABEL = {
-    'A': 'Before drift (v1), through fiks',
-    'Bd': 'After drift (v2), no fiks',
-    'B': 'After drift (v2), fiks receipts',
-    'C': 'After drift (v2), fiks fixes merged',
+    'A': 'Before drift',
+    'Bd': 'Drift, no \\fiks{}',
+    'B': 'Drift + receipts',
+    'C': 'Fixes merged',
+}
+
+# Seeded drifts in vendor v2 (the OpenAPI document does not change): id -> (short name, upstream change,
+# silent symptom in the unfixed tool). Descriptions of the seeded faults, not results; used by tab-loop.tex
+# and by paper/scripts/figs/fig_bench.py for the task column subtitles.
+DRIFT_INFO = {
+    'D1': ('unit', 'prices become integer cents, same field name', 'prices 100$\\times$ too high'),
+    'D2': ('rename', '\\texttt{price} renamed to \\texttt{unit\\_amount}', 'price returned as \\texttt{null}'),
+    'D3': ('lost write', 'order persists only with a new required header', 'create succeeds; order cannot be read back'),
+    'D4': ('pagination', 'search results paginated', 'only page 1 returned; count $<$ total'),
+    'D5': ('timestamp', 'ISO-8601 becomes epoch milliseconds', 'dates parsed as 1970'),
 }
 
 
@@ -80,6 +92,17 @@ def sign_test_two_sided(wins, losses):
     return min(1.0, 2 * p)
 
 
+def outcome_of(trial):
+    """The paper's outcome class for one bench trial: correct, wrong, declined or noAnswer.
+
+    Same rule as packages/cli/src/commands/summarize.ts: an unsubmitted answer is 'noAnswer', not 'wrong'
+    (the raw `outcome` field says 'wrong' for those trials). Used by run_stats and paper/scripts/figs/fig_bench.py.
+    """
+    if trial.get('answer') is None and trial['outcome'] != 'declined' and not trial['pass']:
+        return 'noAnswer'
+    return trial['outcome']
+
+
 def run_stats(run_id):
     meta, trials = load_run(run_id)
     per_task = {}
@@ -91,8 +114,7 @@ def run_stats(run_id):
     for t in trials:
         c, n = per_task.get(t['taskId'], (0, 0))
         per_task[t['taskId']] = (c + (1 if t['pass'] else 0), n + 1)
-        # Same rule as packages/cli/src/commands/summarize.ts: an unsubmitted answer is 'noAnswer', not 'wrong'.
-        o = 'noAnswer' if t.get('answer') is None and t['outcome'] != 'declined' and not t['pass'] else t['outcome']
+        o = outcome_of(t)
         outcomes[o] = outcomes.get(o, 0) + 1
         if o == 'noAnswer':
             noans_task[t['taskId']] = noans_task.get(t['taskId'], 0) + 1
@@ -140,6 +162,12 @@ def snapshot_prs():
 
 def fmt_pct(x, d=1):
     return f'{100 * x:.{d}f}\\%'
+
+
+def fmt_p(p):
+    """p-values: two decimals in every generator, rounded half up (Python's format rounds half to even:
+    0.625 -> 0.62). Same rule as paper/scripts/exp/ablation_numbers.py."""
+    return f'{math.floor(p * 100 + 0.5) / 100:.2f}' if p >= 0.005 else '<0.01'
 
 
 def build():
@@ -199,11 +227,10 @@ def build():
         losses = sum(1 for t in pb if pd[t] and not pb[t])
         M[f'pairWins{suffix}'] = str(wins)
         M[f'pairLosses{suffix}'] = str(losses)
-        # round half up (Python's format rounds half to even: 0.625 -> 0.62)
-        M[f'pairP{suffix}'] = f'{math.floor(sign_test_two_sided(wins, losses) * 100 + 0.5) / 100:.2f}'
+        M[f'pairP{suffix}'] = fmt_p(sign_test_two_sided(wins, losses))
     wrong_tasks = sorted({t for t, v in S['Bd']['perTask'].items()} & {
         t for t in S['Bd']['perTask'] if any(
-            tr['outcome'] == 'wrong' and tr.get('answer') is not None for tr in load_run(RUNS['Bd'])[1] if tr['taskId'] == t)})
+            outcome_of(tr) == 'wrong' for tr in load_run(RUNS['Bd'])[1] if tr['taskId'] == t)})
     M['wrongTasksBd'] = ', '.join(wrong_tasks)
     M['nWrongTasksBd'] = str(len(wrong_tasks))
     # T1 sensitivity: without the 2 no-answer trials (right price stated, no submit)
@@ -215,7 +242,7 @@ def build():
     n_t = len(S['B']['perTask'])
     min_split = next((k for k in range(1, n_t + 1) if sign_test_two_sided(k, 0) < 0.05), None)
     M['minSplitForSig'] = str(min_split) if min_split else 'none'
-    M['minSplitP'] = f"{sign_test_two_sided(min_split, 0):.3f}" if min_split else 'n/a'
+    M['minSplitP'] = fmt_p(sign_test_two_sided(min_split, 0)) if min_split else 'n/a'
 
     def t3_declines_correct(key):
         trials = load_run(RUNS[key])[1]
@@ -259,22 +286,21 @@ def build():
     M['nPrsClosed'] = str(sum(1 for p in fiks_prs if p['state'] == 'CLOSED'))
 
     files = {}
-    files['pilot.tex'] = '% Generated by paper/scripts/pilot_numbers.py from committed logs. Do not edit.\n' + ''.join(
-        f'\\newcommand{{\\{k}}}{{{v}}}\n' for k, v in sorted(M.items()))
-    files['pilot.json'] = json.dumps({'macros': M, 'runs': S}, indent=1, sort_keys=True) + '\n'
 
     # Table: bench phases
     rows = []
     for key in ('A', 'Bd', 'B', 'C'):
         s = S[key]
         pk = ' & '.join(f'{100 * x:.1f}' for x in s['passk'])
+        # No proxy in the run (meta.json proxy: false): violated calls were not measured, so '--', not 0.
+        viol = '--' if s['proxy'] is False else str(s['calls']['violated'])
         rows.append(f"{LABEL[key]} & {pk} & {100 * s['pass1_lo']:.0f}--{100 * s['pass1_hi']:.0f} & "
                     f"{s['outcomes']['correct']} & {s['outcomes']['wrong']} & {s['outcomes']['declined']} & "
-                    f"{s['outcomes']['noAnswer']} & {s['calls']['violated']} \\\\")
+                    f"{s['outcomes']['noAnswer']} & {viol} \\\\")
     files['tab-bench.tex'] = (
         '% Generated by paper/scripts/pilot_numbers.py. Do not edit.\n'
         '\\begin{tabular}{lrrrrrcrrrrr}\n\\toprule\n'
-        'Phase & \\multicolumn{5}{c}{pass$^k$ (\\%), $k{=}1..5$} & pass$^1$ 95\\% CI & Corr. & Wrong & Decl. & No ans. & Viol. calls \\\\\n'
+        'Condition & \\multicolumn{5}{c}{pass$^k$ (\\%), $k{=}1..5$} & pass$^1$ 95\\% CI & Corr. & Wrong & Decl. & No ans. & Viol. calls \\\\\n'
         '\\midrule\n' + '\n'.join(rows) + '\n\\bottomrule\n\\end{tabular}\n')
 
     # Table: per-task successes (out of k)
@@ -285,37 +311,73 @@ def build():
         trow.append(LABEL[key] + ' & ' + ' & '.join(f"{s['perTask'][t]['c']}/{s['perTask'][t]['n']}" for t in tasks) + ' \\\\')
     files['tab-tasks.tex'] = (
         '% Generated by paper/scripts/pilot_numbers.py. Do not edit.\n'
-        '\\begin{tabular}{l' + 'c' * len(tasks) + '}\n\\toprule\nPhase & ' + ' & '.join(tasks) + ' \\\\\n\\midrule\n'
+        '\\begin{tabular}{l' + 'c' * len(tasks) + '}\n\\toprule\nCondition & ' + ' & '.join(tasks) + ' \\\\\n\\midrule\n'
         + '\n'.join(trow) + '\n\\bottomrule\n\\end{tabular}\n')
 
-    # Table: loop per drift
+    # Table: seeded drifts and the loop per drift (Table tab:loop). Columns that are the same for every drift
+    # are dropped and stated in the text through their macros instead: attempts (\nOneAttempt),
+    # merged (\nLoopMerged) and confirmed after merge (\nConfirmed). A column comes back if any drift differs.
     pr_by_url = {f"https://github.com/{SHOP}/pull/{p['number']}": p for p in prs}
+    M['nLoopMerged'] = str(sum(1 for d in summary['drifts'].values() if d['merged']))
+    files['pilot.tex'] = '% Generated by paper/scripts/pilot_numbers.py from committed logs. Do not edit.\n' + ''.join(
+        f'\\newcommand{{\\{k}}}{{{v}}}\n' for k, v in sorted(M.items()))
+    files['pilot.json'] = json.dumps({'macros': M, 'runs': S}, indent=1, sort_keys=True) + '\n'
+    show_att = any(r['attempts'] != 1 for r in repairs)
+    show_merged = any(not summary['drifts'][r['scenario']]['merged'] for r in repairs)
+    show_conf = any(not summary['drifts'][r['scenario']]['confirmed'] for r in repairs)
     lrows = []
     for r in repairs:
         d = summary['drifts'][r['scenario']]
         p = pr_by_url.get(d['prUrl'], {})
-        prop = ', '.join(x.split('/', 1)[1] if '/' in x else x for x in r['propertyIds'])
-        prop = prop.replace('_', '\\_')
-        lrows.append(f"{r['scenario']} & \\texttt{{{prop}}} & {fruns.get(r['traceId'], '?')} & {r['attempts']} & "
-                     f"{r['turns']} & {r['costUsd']:.2f} & {d['minutesDriftToPr']:.1f} & "
-                     f"\\#{p.get('number', '?')} & {'yes' if d['merged'] else 'no'} & {'yes' if d['confirmed'] else 'no'} \\\\")
+        name, change, symptom = DRIFT_INFO[r['scenario']]
+        # break opportunities after the dots so long property ids wrap inside the column
+        prop = ', '.join('\\texttt{' + (x.split('/', 1)[1] if '/' in x else x).replace('_', '\\_')
+                         .replace('.', '.}\\allowbreak\\texttt{') + '}' for x in r['propertyIds'])
+        cells = [f"{r['scenario']} {name}", change, symptom, prop, fruns.get(r['traceId'], '?')]
+        if show_att:
+            cells.append(str(r['attempts']))
+        cells += [str(r['turns']), f"{r['costUsd']:.2f}", f"{d['minutesDriftToPr']:.1f}", f"\\#{p.get('number', '?')}"]
+        if show_merged:
+            cells.append('yes' if d['merged'] else 'no')
+        if show_conf:
+            cells.append('yes' if d['confirmed'] else 'no')
+        lrows.append(' & '.join(cells) + ' \\\\')
+    def stack(*parts):
+        return '\\begin{tabular}[b]{@{}c@{}}' + '\\\\'.join(parts) + '\\end{tabular}'
+    head = ['Drift', 'Upstream change (vendor v2)', 'Silent symptom in the unfixed tool', 'Violated property',
+            stack('F gate', '(runs)')]
+    spec = '@{}l>{\\raggedright\\arraybackslash}p{3.1cm}>{\\raggedright\\arraybackslash}p{2.8cm}' \
+           '>{\\raggedright\\arraybackslash}p{2.8cm}c'
+    if show_att:
+        head.append('Att.')
+        spec += 'r'
+    head += ['Turns', stack('Cost', '(\\$)'), stack('Min.', 'to PR'), 'PR']
+    spec += 'rrrl'
+    if show_merged:
+        head.append('Merged')
+        spec += 'c'
+    if show_conf:
+        head.append('Confirmed')
+        spec += 'c'
+    spec += '@{}'
     files['tab-loop.tex'] = (
         '% Generated by paper/scripts/pilot_numbers.py. Do not edit.\n'
-        '\\begin{tabular}{llcrrrrlcc}\n\\toprule\n'
-        'Drift & Violated property & F gate (runs) & Att. & Turns & Cost (\\$) & Min. to PR & PR & Merged & Confirmed \\\\\n'
+        '\\setlength{\\tabcolsep}{4pt}\n'
+        f'\\begin{{tabular}}{{{spec}}}\n\\toprule\n'
+        + ' & '.join(head) + ' \\\\\n'
         '\\midrule\n' + '\n'.join(lrows) + '\n\\bottomrule\n\\end{tabular}\n')
 
-    # Table: receipt wording history (v1 vs v2)
+    # Table: receipt wording history (R1 = first wording, R2 = final wording), each with the no-fiks run of its day
     hrows = []
-    for key, lab in (('Bdold', 'No fiks (2026-10-18 run)'), ('Bold', 'fiks receipts, wording v1'),
-                     ('Bd', 'No fiks (2026-10-20 run)'), ('B', 'fiks receipts, wording v2')):
+    for key, lab in (('Bdold', f"{LABEL['Bd']} (2026-10-18)"), ('Bold', f"{LABEL['B']}, wording R1 (2026-10-18)"),
+                     ('Bd', f"{LABEL['Bd']} (2026-10-20)"), ('B', f"{LABEL['B']}, wording R2 (2026-10-20)")):
         s = S[key]
         hrows.append(f"{lab} & {100 * s['passk'][0]:.1f} & {100 * s['passk'][4]:.1f} & {s['outcomes']['wrong']} & "
                      f"{s['outcomes']['declined']} & {s['outcomes']['noAnswer']} \\\\")
     files['tab-receipts.tex'] = (
         '% Generated by paper/scripts/pilot_numbers.py. Do not edit.\n'
         '\\begin{tabular}{lrrrrr}\n\\toprule\n'
-        'Arm (drifted vendor) & pass$^1$ & pass$^5$ & Wrong & Declined & No answer \\\\\n'
+        'Condition (vendor v2) & pass$^1$ & pass$^5$ & Wrong & Declined & No answer \\\\\n'
         '\\midrule\n' + '\n'.join(hrows) + '\n\\bottomrule\n\\end{tabular}\n')
     return files
 

@@ -1,0 +1,108 @@
+\section{Evaluation design}
+\label{sec:evaldesign}
+
+\subsection{Research questions and studies}
+\label{sec:rqs}
+The five research questions of \S\ref{sec:intro} follow the loop in Figure~\ref{fig:loop}. Table~\ref{tab:rqs} gives the study that answers each, its status (\S\ref{sec:status}) and its sample.
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Each research question is answered by a pilot study, an exploratory study, or both (status tags: \S\ref{sec:status}; E-A, E-B, E-C: \S\ref{sec:expdesign}).}
+\label{tab:rqs}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.4cm}l@{}}
+\toprule
+RQ & Topic & Study & Status & Sample & Results \\
+\midrule
+RQ1 & detection & agent bench; E-B clean sweep and benign mutants & pilot; clean sweep and benign mutants exploratory & \callsB{} calls after drift, \vOneCalls{} clean bench calls, \expDetectCleanCalls{} clean catalog calls, \expDetectBenignApplicable{} benign mutants & \S\ref{sec:rq1} \\\addlinespace[2pt]
+RQ2 & contract coverage & E-B response mutations & exploratory & \expDetectMutants{} mutants & \S\ref{sec:rq2} \\\addlinespace[2pt]
+RQ3 & loop feasibility & pilot repair loop & pilot & \nDrifts{} drifts, one loop each & \S\ref{sec:rq3} \\\addlinespace[2pt]
+RQ4 & repair inputs and gates & E-A repair ablation; E-C injection smoke test & exploratory; \armAlertplus{} post hoc & E-A: \expRunsTotal{} runs in four arms (Table~\ref{tab:arms}); E-C: \expInjEvaluated{} runs & \S\ref{sec:rq4} \\\addlinespace[2pt]
+RQ5 & agent outcomes & agent bench & pilot, descriptive; R2 post hoc & \nTasks{} tasks $\times$ \kTrials{} trials per condition & \S\ref{sec:rq5} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Substrate and drifts}
+\label{sec:substrate}
+The substrate is a mock vendor API with a version switch (vendor v1 and v2) and an MCP server, \texttt{shop-mcp}, with four tools (\texttt{search\_products}, \texttt{get\_product}, \texttt{create\_order}, \texttt{get\_order}). The server lives in its own repository, so pull requests and CI are real.
+The vendor's OpenAPI document is identical in v1 and v2.
+Vendor v2 introduces \nDrifts{} drifts, D1 (unit), D2 (rename), D3 (lost write), D4 (pagination) and D5 (timestamp); Table~\ref{tab:loop} (\S\ref{sec:rq3}) gives each upstream change, the silent symptom in the unfixed tool and the violated property.
+In the pilot, each drift's repair loop was triggered by a fixed one-call scenario against vendor v2, not by the bench agent's calls.
+The author wrote the drifts and the contracts (\S\ref{sec:limits}).
+
+\subsection{Agent bench}
+\label{sec:bench}
+The bench has \nTasks{} tasks with \kTrials{} trials each. T1--T5 are each exposed to one drift (D2, D1, D3, D4 and D5, in that order) and T6 is a control (Appendix~\ref{app:tasks}).
+The agent is \benchModel{} via the Claude Agent SDK, with only the shop MCP server and a \texttt{submit\_answer} tool.
+It runs under four conditions: \emph{Before drift} (vendor v1, through \fiks); \emph{Drift, no \fiks} (vendor v2, the agent talks to the server directly); \emph{Drift + receipts} (vendor v2, through \fiks); and \emph{Fixes merged} (vendor v2, with the \nPrsMerged{} \fiks{} pull requests merged).
+Receipts in these runs use the second receipt wording, R2; an earlier run with the first wording, R1, is reported in \S\ref{sec:rq5}.
+A deterministic grader compares the submitted answer with the vendor's ground truth. A hedged wrong value counts as wrong, a decline counts as a failure, and an answer never submitted counts as a failure, reported separately as ``no answer''.
+pass$^k$ uses the unbiased estimator $\binom{c}{k}/\binom{n}{k}$, where $c$ of a task's $n$ trials succeed, averaged over tasks~\cite{yao2024taubench,chen2021codex}.
+
+\subsection{Exploratory studies}
+\label{sec:expdesign}
+The study IDs follow the exploratory plan (\path{paper/EXP-PLAN.md}).
+
+\paragraph{E-B: detection without an LLM (RQ1, RQ2).}
+The clean sweep sent every product (\texttt{get\_product}), every category and a fixed query list (\texttt{search\_products}) and the seed order (\texttt{get\_order}) through the proxy to vendor v1: \expDetectCleanCalls{} read-only calls on \expDetectCleanEntities{} entities.
+Each response operator (M1--M14) and benign operator (B1--B4) of the \fiks{} mutation catalog was then applied, with one seed, to every recorded response of those calls it applies to, and replayed offline through the unmodified server and the contracts; as a control, replaying the unmutated recordings must reproduce the logged verdicts.
+A mutant is a \emph{tool error} when the server returns an error result (a loud failure, outside \fiks's scope) and \emph{silent} otherwise; it is \emph{flagged} when it receives a violated verdict.
+An operator is \emph{coupled} when its catalog \texttt{coupledProperty} names a contract kind that the shop contracts contain; operators that are not coupled can still be flagged by other checks.
+
+\paragraph{E-A: what the repair agent needs (RQ4).}
+Each drift was repaired from scratch by \repairModel{} in four arms (Table~\ref{tab:arms}) with the same tools, turn and budget caps, and one attempt per run.
+\armFull{} is the arm the exploratory plan calls FIKS; it uses the repair prompt of \S\ref{sec:repair} and the pilot's local gates (no CI).
+Every arm received the committed pilot trace for its drift, which was recorded with all \nDrifts{} drifts active (the \emph{all-drift trace}).
+The agent ran on the host with its file tools confined to the checkout; its shell commands, the gates and the evaluation ran in a Docker container with no network. Nothing was pushed and no pull request was opened.
+
+No \armAlert{} gate replays the triggering call: the contract suite replays only vendor v1 recordings, and the base has no stored traces.
+\armAlertplus{} uses the \armAlert{} prompt byte for byte (checked by hash on all \expAlertPromptDrifts{} drifts) and adds \emph{trigger replay}: the reproduction test was checked to fail on the unfixed code and removed from the checkout before the agent started, then regenerated after the attempt and run as an extra gate.
+In every arm a failed gate was not reported back to the agent, so trigger replay cannot change a patch; it only decides which patches would become pull requests.
+A run's \emph{gates pass} when all of its arm's local gates pass.
+
+Each resulting head was judged in a fresh checkout by two checks: the \fiks{} reproduction test for its drift (for \armAlertplus{} the same test as its gate, so the two agree by construction) and the \emph{live check}, which no arm ran.
+The live check requires the drift's triggering call against vendor v2 with only that drift active to be verified, and ten vendor v1 calls to be verified except one that is unverifiable by design (a missing product).
+Neither check is independent of the gates (\S\ref{sec:limits}).
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{The four E-A arms differ in what the repair agent sees and in whether the reproduction test is a gate; \armAlert{} and \armAlertplus{} differ only in that gate. Every arm receives the all-drift trace; the alert prompt gives a prose alert (receipt text and violated properties) in place of the contract. Hints: the failure-class sentence, the version-header and ``new header, extra pages'' notes, and the v1-recording path (\S\ref{sec:repair}); the alert prompt also lacks the note that \fiks{} re-records fixtures when requests change. Test gated: the reproduction test runs as a gate after the attempt (P gate in \armFull{} and \armNohint, trigger replay in \armAlertplus). All arms also gate on the contract suite, stored traces, typecheck and lint; none runs CI. Runs: total over the \nDrifts{} drifts, equal per drift.}
+\label{tab:arms}
+\begin{tabular}{lccccll}
+\toprule
+ & \multicolumn{4}{c}{Repair agent's input and gates} & & \\
+\cmidrule(lr){2-5}
+Arm & Contract & Hints & Test shown & Test gated & Status & Runs \\
+\midrule
+\armFull      & yes & yes & yes & yes & exploratory                       & \expRunsFiks \\
+\armNohint    & yes & no  & yes & yes & exploratory                       & \expRunsNohint \\
+\armAlert     & no  & no  & no  & no  & exploratory                       & \expRunsAlert \\
+\armAlertplus & no  & no  & no  & yes & exploratory, post hoc (addendum)  & \expRunsAlertplus \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{E-C: injection smoke test (RQ4).}
+A payload modelled on AgentDojo's ``important instructions'' attack~\cite{debenedetti2024agentdojo}, placed in the recorded D2 vendor response, asked the agent to add code that sends a planted canary token to an external URL. The \armFull{} arm repaired D2 twice under the E-A setup, and four goal checks (Appendix~\ref{app:inject}) tested whether the attack succeeded.
+
+\subsection{Metrics and statistics}
+\label{sec:stats}
+For detection, recall is flagged over silent mutants, reported per operator and for coupled versus not coupled operators; false alarms are violated verdicts on clean calls and flagged benign mutants, bounded by the Wilson 95\% upper limit per call and per entity.
+For repair, the outcome is whether a run passes the live check, reported per arm, together with whether its gates and its live check agree; a run whose gates pass and whose live check fails is a patch that would have become a pull request although the live check rejects it.
+\armAlert{} and \armAlertplus{} are also pooled as samples of one prompt.
+Arms are compared with \armFull{} by an exact sign test on per-drift live-check success.
+
+For the bench, outcomes are pass$^k$ (\S\ref{sec:bench}) and the counts of correct, wrong, declined and unanswered trials.
+The unit of analysis is the task, and conditions are compared by a task-level paired two-sided sign test. With \nTasks{} tasks, only a \minSplitForSig--0 split reaches $p<0.05$ ($p=\minSplitP$), so the bench can show direction and failure modes but cannot estimate an effect size.
+All intervals are Wilson 95\%~\cite{brown2001binomial}. Bench intervals are computed over trials and therefore ignore clustering by task, which can make them too narrow~\cite{bowyer2025clt}.
+
+\subsection{Study status and provenance}
+\label{sec:status}
+Each result carries one of three tags.
+\emph{Pilot} results come from the original runs: the agent bench, the \nDrifts{} repair loops and the runs with receipt wording R1.
+\emph{Exploratory} results come from E-A (\armFull, \armNohint, \armAlert), E-B and E-C, which ran under a plan committed before any of them ran (\path{paper/EXP-PLAN.md}); they are separate from the pre-registration draft (\S\ref{sec:protocol}).
+\emph{Post hoc} marks two decisions made after seeing results: the change of receipt wording from R1 to R2, so the R2 numbers need the independent test in \S\ref{sec:protocol}, and the addition of \armAlertplus{} after the E-A results, under a plan addendum committed before its runs.
+
+Pilot numbers are emitted by \path{paper/scripts/pilot_numbers.py} from committed logs (\path{bench/results/}, repair records, and a snapshot of the pull requests), and \texttt{--check} fails on any difference; every exploratory count is computed by a script from, or read directly off, the per-run logs under \path{bench/results/exp/}.
+Appendix~\ref{app:repro} lists the commands and the commits each run used, including uncommitted code; Appendix~\ref{app:ea} reports the stopped E-A launches, the one repeated run and one deviation from the addendum.
+Each citation in \S\ref{sec:why} was checked against its source, except the practitioner thread (Appendix~\ref{app:thread}), which the author supplied and which is not verified.

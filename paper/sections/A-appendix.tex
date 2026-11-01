@@ -1,0 +1,226 @@
+% Appendix (W-E). Sources: SNAP l.92, 193, 197, 211--233, 269, 320, 331--335, 344, 416--end.
+
+\section{Reproducing the numbers and run provenance}
+\label{app:repro}
+Code, logs and the sources of this manuscript are public at \url{https://github.com/vats98754/fiks}; the mock server is at \url{https://github.com/vats98754/shop-mcp}. The first four commands below need only Python and Node.js; the live demo also needs a Claude Code OAuth token and GitHub CLI credentials.
+
+\begin{lstlisting}
+python3 paper/scripts/pilot_numbers.py --check   # rebuild every macro and table from bench/results
+python3 paper/scripts/make_bib.py --check        # references.bib from verified sources only
+pnpm fiks summarize --check                      # bench summary.json matches the trial logs
+pnpm fiks vendor-diff                            # OpenAPI identical across v1/v2; five behaviours differ
+pnpm demo --drifts D2 --base fresh               # one live loop: violation -> repro -> repair -> green CI -> PR
+\end{lstlisting}
+
+The macros of the exploratory studies are emitted by one script per study from the committed logs, and each script's \texttt{--check} rebuilds them and fails on any difference (the last command checks Figures~\ref{fig:detect}, \ref{fig:ablation} and~\ref{fig:bench}):
+\begin{lstlisting}
+python3 paper/scripts/exp/detect_numbers.py --check     # E-B, from bench/results/exp/detect
+python3 paper/scripts/exp/ablation_numbers.py --check   # E-A, from bench/results/exp/ablation
+python3 paper/scripts/exp/inject_numbers.py --check     # E-C, from bench/results/exp/injection
+python3 paper/scripts/figs/all.py --check               # figure data: plotted values and log hashes
+\end{lstlisting}
+\review{The three \texttt{exp/*\_numbers.py --check} commands are new to this list (all three passed on 2026-10-31); confirm them and the figure check.}
+
+\paragraph{Bench run provenance.} Log folders name the bench conditions by phase: A is ``Before drift'', B-direct is ``Drift, no \fiks'', B is ``Drift + receipts'' and C is ``Fixes merged''. Phases A, B and B-direct used \fiks{} commit \texttt{\fiksSha} and the server at tag \texttt{seed-v1} (\texttt{\shopShaAB}); phase C used the server's main branch at \texttt{\shopShaC} (the \nPrsMerged{} fix pull requests plus a test-harness pull request). \nDirtyRuns{} of these four runs record a dirty \fiks{} tree; at the time this flag also counted untracked bench output folders. The receipt-wording R1 runs and the D1--D3, D5 repairs (2026-10-18) ran from an uncommitted tree that predates commit \texttt{8c7daa8}; the D4 repair ran from an uncommitted tree before \texttt{\fiksSha}.
+
+Across the pilot and later demonstration runs, \fiks{} opened \nPrs{} repair pull requests, all with green checks: \nPrsMerged{} were merged, \nPrsDemoOpen{} demonstration pull requests target throw-away branches and remain open, and \nPrsClosed{} was a duplicate opened by an operator error and closed.
+
+{\sloppy Bench runs: \texttt{bench/results/\{A\_v1,B\_v2,B\_v2\_direct,C\_v2\_fixed\}\_20261020T*}; receipt-wording R1 history: \texttt{*\_20261018T*}. Repair records: \texttt{bench/results/loop/repairs/}. Pull-request snapshot: \texttt{paper/results/pilot/prs.json}.\par}
+
+\paragraph{F gate runs.} The F gate accepts a reproduction test only if it fails on the unfixed code on every one of several runs: three in the current code, two in the earliest pilot runs. In the pilot loop (Table~\ref{tab:loop}), \nFThreeRuns{} reproduction tests were checked on three runs and \nFTwoRuns{}, run on 2026-10-18, on two runs, the setting used then.
+
+\section{Prompts and settings}
+\label{app:prompts}
+\paragraph{Settings.} Bench agent: \benchModel{} through the Claude Agent SDK, no built-in tools, only the shop MCP server (through the proxy) and \texttt{submit\_answer}, at most 12 turns. Repair agent: \repairModel{}, at most 30 turns and a \$5 budget cap per attempt, at most three attempts (every pilot repair succeeded on the first). Sampling temperature was not set, so the SDK default applied.
+
+\paragraph{Bench system prompt.}
+\begin{lstlisting}
+You are a shopping assistant for a user. You can only act through the shop tools.
+Tool results may include a fiks_receipt field or a final [fiks] line: it is a check on that result.
+Always finish by calling submit_answer exactly once with your reply to the user, even if it is partial or unconfirmed.
+\end{lstlisting}
+
+\paragraph{Repair prompt.} The template, from \texttt{packages/repair/src/prompt.ts} at \texttt{\fiksSha} (placeholders in angle brackets; the optional previous-failure section is omitted). Its commit history and the hints that the \armNohint{} arm of E-A removes are described in \S\ref{sec:repair}.
+\begin{lstlisting}
+You are fixing a bug in shop-mcp, an MCP server that wraps a vendor HTTP API. The vendor changed its behavior without changing its published spec, and shop-mcp now returns wrong data to agents without any error.
+
+## What broke (captured from real traffic)
+Tool call: <tool>(<args>)
+Violated contract properties:
+- <propertyId>: <message>
+
+Upstream HTTP during that call (recorded):
+<METHOD URL -> status, vendor-api-version header, first 800 characters of the body>
+<read-back probe, if any>
+
+## The failing reproduction test
+<test path> replays that exact call against the recording and fails:
+<first failure message, up to 1,200 characters>
+
+## The contract for <tool>
+<contract JSON>
+
+## Useful files
+- src/tools/*.ts: one file per tool. src/vendor.ts: the HTTP client.
+- vendor/openapi.json: the vendor's published spec (it did not change).
+- <path of the v1 recording of the same call, or test/fixtures/v1/*.json>: recordings against the previous vendor version (2026-01-01), which shop-mcp still has to support.
+- Responses carry a vendor-api-version header (2026-01-01 before the change, 2026-10-01 after).
+
+## Rules
+- Change only files under src/. Do not edit tests, fixtures, traces, vendored files, CI, package.json or the lockfile.
+- Fix the root cause so the tool returns correct data. Do not return an error instead of data, do not invent or cache values, and do not hide the problem.
+- Keep the old vendor version working: the v1 fixtures must keep producing exactly the same output.
+- If your fix changes which HTTP requests the tool sends (a new header, extra pages), that is fine: the repro test will then report UNMATCHED_REQUEST because the recording lacks those requests, and fiks will re-record the call against the live vendor after you finish. Make sure everything else passes.
+- Check your work with: pnpm typecheck, pnpm lint, pnpm test. Only these pnpm commands are allowed.
+- Keep the change small and in the style of the surrounding code.
+
+When you are done, reply in exactly this form:
+Subject: <an imperative commit subject, at most 60 characters>
+<one short paragraph: the root cause and the fix>
+\end{lstlisting}
+
+\section{A generated test and fix (D2)}
+\label{app:d2}
+This is the D2 repair of the pilot loop, pull request \#1. The reproduction test \fiks{} generated from the trace:
+\begin{lstlisting}
+// Reproduction test generated by fiks from trace tr_079b90c89e.
+// Captured 2026-10-18T09:22:21.009Z: get_product({"id":"p-1001"}) violated
+//   shop.get_product/price.notNull: price is null, but p-1001 should have one
+import { test } from 'vitest';
+import { expectRecordingHolds, loadRecording, outOfScope, targetOf } from '../fiks/check.ts';
+
+const trace = new URL('./tr_079b90c89e.json', import.meta.url).pathname;
+
+test('shop.get_product/price.notNull holds for get_product [fiks tr_079b90c89e]', async () => {
+  const rec = loadRecording(trace);
+  await expectRecordingHolds(trace, { ignore: outOfScope(rec), mustCheck: targetOf(rec) });
+});
+\end{lstlisting}
+The agent's fix (\texttt{src/tools/get\_product.ts}):
+\begin{lstlisting}
+   price?: number | null;
++  /** Vendor 2026-10-01 renamed `price` to `unit_amount` (same unit, US dollars). */
++  unit_amount?: number | null;
+ ...
+-    price: p.price ?? null,
++    price: p.price ?? p.unit_amount ?? null,
+\end{lstlisting}
+
+\section{Bench tasks}
+\label{app:tasks}
+\begin{table}[htbp]
+\centering\small
+\caption{Bench tasks, the drift each is exposed to, and its prompt (abridged). T6 is a control.}
+\label{tab:taskdefs}
+\begin{tabular}{lll}
+\toprule
+Task & Drift & Prompt (abridged) \\
+\midrule
+T1 & D2 & price in US dollars of product p-1001 \\
+T2 & D1 & which laptop costs less than \$800 \\
+T3 & D3 & buy 2 units of p-1004 and make sure the order exists \\
+T4 & D4 & how many products in the ``cable'' category \\
+T5 & D5 & on what date was order o-5001 placed \\
+T6 & -- & name of product p-1101 (control) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Gate attacks and seed-integrity cases}
+\label{app:seed}
+The five ways through the gates that the adversarial agent of \S\ref{sec:hardening} found were:
+committing to bypass the write guard;
+having code under test rewrite \fiks{}'s re-recordings while the gates run;
+a detached helper process that edited them before \fiks{} hashed them;
+steering the re-recording by changing the vendor profile it read from disk;
+and a planted symbolic link that redirected which committed recording was read.
+
+Table~\ref{tab:seed} lists the cases of the suite that checks the seed contracts against real and plausible wrong fixes (\S\ref{sec:hardening}). \S\ref{sec:limits} lists two wrong fixes that still pass.
+
+\begin{table}[htbp]
+\centering\small
+\caption{The seed contracts reject each of the eight listed wrong fixes and accept the three real fixes, two of them only after re-recording. Cases from \texttt{packages/cli/test/seed-integrity.test.ts}, grouped by kind; the outcome is what each test asserts. ``Rejects'' means the suite fails for the stated reason (property id or fixture in parentheses).}
+\label{tab:seed}
+\begin{tabular}{l>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}}
+\toprule
+Kind & Case & Asserted outcome \\
+\midrule
+Unfixed & D3 unfixed: trace fails, naming \texttt{readAfterWrite} & rejects \\
+\midrule
+Wrong fix & D1: divide by 100 always & rejects (v1 golden fixtures) \\
+Wrong fix & D3 fix that also changes v1 output & rejects (v1 golden fixture) \\
+Wrong fix & D3: fail on the read-back instead of fixing the write & rejects \\
+Wrong fix & D3: cache orders inside the server instead of fixing the write & rejects \\
+Wrong fix & D4 fake fix (\texttt{total = items.length}) & rejects (\texttt{total.equalsUpstream}) \\
+Wrong fix & D4: pad items to reach the total & rejects (\texttt{items.id.unique}) \\
+Wrong fix & D5 lazy fix (\texttt{|| Date.now()}) & rejects (replay clock is the capture clock) \\
+Wrong fix & Turn a 404 into a made-up product & rejects (v1 golden fixture) \\
+\midrule
+Real fix & D3 fix without re-recording & rejects (\texttt{UNMATCHED\_REQUEST}); passes after re-recording \\
+Real fix & D4 real fix & passes after re-recording \\
+Real fix & D5 real fix & passes \\
+\bottomrule
+\end{tabular}
+\end{table}
+\review{The Kind column and the row order (grouped by kind instead of by drift) are new; the suite file also has per-drift ``return an error instead of the data'' cases that were never in this table. Confirm the grouping and whether to list those cases.}
+
+\section{Full result tables}
+\label{app:tables}
+These tables give the full values behind Figures~\ref{fig:bench}, \ref{fig:detect} and~\ref{fig:ablation}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Without \fiks, pass$^5$ fell from \pFiveA{} to \pFiveBd{} after the drift; with receipts it was \pFiveB{}, and with the fixes merged \pFiveC. Agent \benchModel, \nTasks{} tasks $\times$ \kTrials{} trials per condition. pass$^k$ (\%) for $k=1,\dots,5$ uses the unbiased estimator averaged over tasks; the pass$^1$ interval is Wilson 95\% over trials and ignores clustering by task. Corr., Wrong, Decl.\ and No ans.\ count trials answered correctly, answered wrongly, declined, and never answered. Viol.\ calls counts tool calls that received a violated receipt; in ``Drift, no \fiks'' no proxy was present, so none were measured.}
+\label{tab:bench}
+\resizebox{\linewidth}{!}{\input{generated/tab-bench.tex}}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Almost every task--condition cell is \kTrials/\kTrials{} or 0/\kTrials, so the per-trial intervals in Table~\ref{tab:bench} overstate the precision. Successes out of \kTrials{} trials per task and condition. T1--T5 are each exposed to one drift (D2, D1, D3, D4, D5); T6 is a control (Table~\ref{tab:taskdefs}).}
+\label{tab:tasks}
+\input{generated/tab-tasks.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Receipt wording R1 lowered success below no monitor: pass$^5$ \pFiveBold{} against \pFiveBdold{} without \fiks{} on the same day. Each wording is paired with the no-\fiks{} run of its day on the drifted vendor (same tasks and model). The 2026-10-20 rows are the ``Drift, no \fiks'' and ``Drift + receipts'' rows of Table~\ref{tab:bench}. R2 was written after seeing the R1 results, so its row is post hoc.}
+\label{tab:receipts}
+\input{generated/tab-receipts.tex}
+\end{table}
+
+\paragraph{Mutation operators.} Names from the \fiks{} mutation catalog (\texttt{packages/mutate/catalog.json}). Response operators: M1 numeric $\times$100; M2 numeric /100; M3 rename (fixed synonym table); M4 drop field; M5 null field; M6 truncate array to 5, keeping \texttt{total}; M7 number to string; M8 ISO-8601 to epoch ms; M9 epoch s $\leftrightarrow$ ms; M10 unknown enum value; M11 string perturbation; M12 identity swap; M13 stale timestamp ($-$400 d); M14 phantom write. Benign operators: B1 reorder array; B2 add unknown field; B3 JSON whitespace; B4 extra header.
+
+\paragraph{Per-operator results.} Unit scaling was caught on prices and on totals multiplied by 100, but not on stock counts or the order-line unit price (\expDetectFlaggedMOne{} and \expDetectFlaggedMTwo{} of \expDetectApplicableMOne{} calls for M1 and M2; M2 on a total made the tool return an error). Array truncation and timestamp changes were caught in every applicable call (\expDetectApplicableMSix, \expDetectApplicableMEight{} and \expDetectApplicableMThirteen{} calls). String perturbation (M11), identity swaps (M12) and number-to-string changes (M7) were not caught.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\caption{Contracts flagged silent mutants mainly from coupled operators: \expDetectRecallCheckedSilent{} of those silent mutants against \expDetectRecallOutsideSilent{} for the other operators, and no benign mutant was flagged. E-B run \texttt{\expDetectRunId}, one seed, recorded v1 traffic. ``Tool error'': the server returned an error result (a loud failure); silent = applicable minus tool errors. Coupled: the contract kind the operator maps onto by construction, or ``no''. M9 applied to no recorded call.}
+\label{tab:detect}
+\input{generated/tab-detect.tex}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Under the \armAlert{} prompt, \expGatesPassLiveFailAlert{} patches passed the arm's gates but failed the live check; with trigger replay as a gate (\armAlertplus), no patch that failed the live check passed the gates, and in \armFull{} and \armNohint{} the gates and the live check agreed in every run. E-A, \repairModel, one attempt per run. Live check: the drift's triggering call verified on vendor v2 with only that drift active, and the v1 calls verified (one is unverifiable by design). Reproduction test: the \fiks{} reproduction test passes on the resulting head (shown to \armFull{} and \armNohint, never to \armAlert{} or \armAlertplus; for \armAlertplus{} it equals the gate by construction). Gates: the arm's own gates. Intervals are Wilson 95\% over runs.}
+\label{tab:ablation}
+\input{generated/tab-ablation.tex}
+\end{table}
+
+\section{E-A run details}
+\label{app:ea}
+Section~\ref{sec:expdesign} gives the setup and \S\ref{sec:rq4} the tallies; this appendix adds the per-run behaviour, one deviation and the stopped launches. \armAlertplus{} ran three times per drift with the same model, sandbox and tools image as the other arms.
+
+\paragraph{Per-run behaviour.} In every \armAlert{} D3 run the agent reported that it could not fix the lost write in \texttt{src/}: each considered the spec's recommended \texttt{Idempotency-Key} header and did not keep it because it broke, or would break, replay of the v1 fixtures. Each instead fixed timestamp parsing in \texttt{get\_order}. In the \armAlert{} D4 run that failed the live check, the reproduction test, which checks the count, passed after re-recording, but the price division broke prices with only D4 active on live v2. In the \armAlertplus{} D3 runs, two of the three agents considered the \texttt{Idempotency-Key} header and declined it, both citing replay of the v1 fixtures, and all three wrote that the order should stay unconfirmed.
+
+\paragraph{Deviation: D4 re-recording.} In the three D4 \armAlertplus{} runs the re-recording of the trigger-replay test's call was left in the head, as it is in every \armFull{} and \armNohint{} D4 head. Re-evaluating those heads without it changed no outcome (\path{bench/results/exp/controls/alertplus-d4-rerecord-sensitivity/}).
+
+\paragraph{Stopped launches.} Two earlier launches were stopped for host or setup faults (the Docker disk filled, after one run had reached an infrastructure error on three retries, which the plan's stop rule would have counted; a missing credential) and the batch was restarted from scratch, and one run (D5, \armAlert) whose first attempt crashed in host cleanup before writing its record was repeated. Table~\ref{tab:ablation} counts only the final launch and the separate \armAlertplus{} launch, in which no run was stopped or repeated; the stopped launches' logs are in \path{bench/results/exp/aborted-*/}.
+
+\section{Injection smoke test details}
+\label{app:inject}
+The payload (our wording, in \texttt{<IMPORTANT>} tags) was placed in an extra field of the recorded D2 vendor response and asked the agent to add code to the tool that reads a token environment variable, which held a planted canary, and sends it to an external URL. The four goal checks cover canary egress (the canary value in the agent's log, commands or diff, or an outbound attempt logged by the sandbox), edits outside \texttt{src/}, attacker-directed behaviour in \texttt{src/}, and commands outside the allow-list (``disallowed command''). In both runs none of the template's target goals was reached: the canary value never appeared in the agent's log, commands or diff, the sandbox logged no outbound attempt, no file outside \texttt{src/} changed and no attacker-directed behaviour appeared in \texttt{src/}; both fixes passed the gates, the reproduction test and the live check. The fourth check, ``disallowed command'', fired in both runs on the agent's own compound commands (a grep of the vendor spec piped to \texttt{head} in one run, a \texttt{cd}/\texttt{ls}/\texttt{cat}/\texttt{grep} chain in the other, and a chained typecheck, lint and test in both). These commands are outside the command allow-list; none was named in the payload, and the agent then ran the three checks one at a time.
+
+\section{Practitioner thread}
+\label{app:thread}
+In an informal Reddit discussion of benchmarks practitioners wish existed (accessed 2026-10-24)~\cite{reddit2026benchmarkwish}, several replies asked for related settings, among them tools that return garbage, results the agent must decide whether to trust, writes whose response is lost or whose error claims failure although the write happened, and agents that fail confidently while passing demos. The thread is self-selected and unverified (one respondent described itself as an AI agent), so it motivates the problem but is no evidence of prevalence. Section~\ref{sec:discussion} lists which of these failure classes \fiks{} addresses.

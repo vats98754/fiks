@@ -7,7 +7,11 @@ Inputs (written by `pnpm fiks exp-detect clean|mutate`, never by hand):
 
 Outputs:
   paper/generated/exp-detect.tex   \\newcommand macros
-  paper/generated/tab-detect.tex   operator | applicable calls | flagged | tool error | recall | coupled?
+  paper/generated/tab-detect.tex   operator | applicable calls | tool error | silent | flagged | recall (flagged/silent) | coupled
+
+Recall is flagged / silent (silent = applicable minus tool errors), the paper's definition. An operator is
+"coupled" when the contract kind it maps onto by construction (catalog coupledProperty) is one the shop
+contracts contain; the Coupled column names that kind, or says "no".
 
 The run used is the newest <runId> holding clean.jsonl (or --run). Its mutate.jsonl, when present,
 gives the mutation numbers. With no run at all every macro is "--" and the table says so.
@@ -106,8 +110,8 @@ def coupled_cell(s):
         return NA
     if not s['coupled']:
         return 'no'
-    # A coupled kind the contracts do not contain cannot fire: say so instead of implying a check.
-    return s['coupled'] if s['coupledInContracts'] is not False else f"{s['coupled']} (no such check)"
+    # The catalog maps the operator onto a kind the shop contracts do not contain: not coupled (paper glossary).
+    return s['coupled'] if s['coupledInContracts'] is not False else f"no ({s['coupled']} not in contracts)"
 
 
 def mutate_numbers(rows):
@@ -202,21 +206,23 @@ def render_macros(macros, run_id):
 
 
 def render_table(stats, run_id):
-    out = [HEADER, f'% run: {run_id or "none"}\n', '\\begin{tabular}{lrrrrl}\n', '\\toprule\n',
-           'Operator & Applicable calls & Flagged & Tool error & Recall & Coupled? \\\\\n', '\\midrule\n']
+    out = [HEADER, f'% run: {run_id or "none"}\n', '\\begin{tabular}{lrrrrrl}\n', '\\toprule\n',
+           'Operator & Applicable calls & Tool error & Silent & Flagged & Recall (flagged/silent) & Coupled \\\\\n',
+           '\\midrule\n']
     if stats is None:
-        out.append('\\multicolumn{6}{l}{No E-B mutation run yet.} \\\\\n')
+        out.append('\\multicolumn{7}{l}{No E-B mutation run yet.} \\\\\n')
     else:
+        def row(op, coupled):
+            s = stats[op]
+            silent = s['applicable'] - s['toolError']
+            return (f"{op} & {s['applicable']} & {s['toolError']} & {silent} & {s['flagged']} & "
+                    f"{pct(s['flagged'], silent)} & {coupled} \\\\\n")
         for op in RESPONSE_OPS:
-            s = stats[op]
-            out.append(f"{op} & {s['applicable']} & {s['flagged']} & {s['toolError']} & "
-                       f"{pct(s['flagged'], s['applicable'])} & {coupled_cell(s)} \\\\\n")
+            out.append(row(op, coupled_cell(stats[op])))
         out.append('\\midrule\n')
-        out.append('\\multicolumn{6}{l}{\\emph{Benign (flagged = false alarm)}} \\\\\n')
+        out.append('\\multicolumn{7}{l}{\\emph{Benign (flagged = false alarm)}} \\\\\n')
         for op in BENIGN_OPS:
-            s = stats[op]
-            out.append(f"{op} & {s['applicable']} & {s['flagged']} & {s['toolError']} & "
-                       f"{pct(s['flagged'], s['applicable'])} & -- \\\\\n")
+            out.append(row(op, '--'))
     out += ['\\bottomrule\n', '\\end{tabular}\n']
     return ''.join(out)
 

@@ -1,0 +1,24 @@
+\section{Threats to validity}
+\label{sec:limits}
+
+\paragraph{Construct validity.} A green suite shows that the reproduction test and the recorded contracts pass; it does not prove correctness~\cite{swe-doctor,tan2026coharden} (RQ3, RQ4). During development, an adversarial verifier showed that two wrong fixes pass the test suite: a D2 fix that returns a constant in-range price, and a D1 fix that clamps prices to the range ceiling. The pilot measured no held-out oracle.
+
+In E-A (RQ4) the reproduction test and the live check use the gates' contracts and the triggering entities, so they are not an independent oracle; the two wrong fixes above would likely pass them (not tested). A reproduction test of one property does not guard the others: one \armAlert{} patch passed the reproduction test, which checks only the count, but broke prices on live vendor v2 because it also applied a unit conversion seen in the all-drift trace.
+
+In the agent bench (RQ5) the grader counts a decline as a failure, including on the lost-write task, where declining is arguably the right answer (\S\ref{sec:rq5}).
+
+\paragraph{Internal validity.} The author wrote the drifts, the contracts and the tasks, so detection of D1--D5 is close to a construction property (RQ1). The mutation sweep bears this out (RQ2, \S\ref{sec:rq2}): recall on silent mutants from operators not coupled to a contract kind the shop contracts contain was \expDetectRecallOutsideSilent. Mutation-based oracle assessment and real faults are needed to measure what contracts miss~\cite{jahangirova2016oracle,just2014mutants}, and runtime contract vocabularies have known blind spots on out-of-vocabulary faults~\cite{panthi2026outcomemonitors}.
+
+The pilot repair prompt named the failure class, included the contract and the raw upstream responses, and its notes point toward the D1, D3 and D4 fixes (\S\ref{sec:repair}; RQ3, RQ4); the pilot fixes are small, and one-attempt success may not carry over to repairs without such context. In E-A, without these hints (\armNohint) the live check passed in \expLiveNohint{} runs against \expLiveFiks{} with them (\armFull; sign test $p=\expSignFiksVsNohintP$; \S\ref{sec:rq4}); the drifts are small and the evidence is weak.
+
+In the pilot (RQ3, RQ5), \nFTwoRuns{} of \nDrifts{} F gates ran twice rather than three times (Table~\ref{tab:loop}), all \nDrifts{} repairs and the receipt wording R1 runs used uncommitted code (Appendix~\ref{app:repro}), and every repair was triggered by a scripted call, not by agent traffic. Receipt wording R2 and the \armAlertplus{} arm were decided after seeing results (RQ4, RQ5; \S\ref{sec:status}).
+
+Receipts with wording R2 include the upstream value the tool dropped, so part of their benefit to the agent (RQ5) may come from handing it the correct value rather than from the warning. An arm whose receipts omit that value would separate the two.
+
+\paragraph{Conclusion validity.} \nTasks{} tasks and \kTrials{} trials cannot support task-level significance, and trial-level intervals ignore clustering (RQ5, \S\ref{sec:stats}); the two bench runs without \fiks, on different days, differ by \runToRunPts{} points of pass$^5$ (\S\ref{sec:rq5}). With \nDrifts{} drifts, the per-drift sign test in E-A cannot separate the arms (RQ4). The false-alarm bounds come from \vOneCalls{} clean bench calls, \expDetectCleanCalls{} catalog calls and \expDetectBenignApplicable{} benign mutants on one vendor, and are untested on traffic from other servers and vendors (RQ1).
+
+\paragraph{External validity.} The study uses one mock vendor, one server, one model family (Claude) for both the bench and the repair agent, and seeded rather than organic drift (all RQs). The merged pull requests say nothing about maintainer acceptance (RQ3; \S\ref{sec:rq3} describes how they were merged).
+
+\paragraph{Safety of the repair agent.} The repair agent reads attacker-controllable vendor bytes, and its code runs in tests. Restricting terminal access does not stop injected agents from writing malicious source~\cite{liu2025aishelljack}, test-passing patches can hide vulnerabilities~\cite{chen2025swexploit}, and injection through tool output is measurable~\cite{debenedetti2024agentdojo,bouras2026capscope}. In the pilot the agent ran without an OS or network sandbox. The E-A and E-C runs executed the agent's shell commands and all gates in a container with no network (the agent's file tools ran on the host, confined to the checkout), but two runs of one injection template do not measure resistance to prompt injection (RQ4); the full injection suite is part of the protocol.
+
+\review{Add any limitation you know of that is not listed here.}

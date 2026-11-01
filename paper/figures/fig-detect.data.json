@@ -1,0 +1,200 @@
+{
+ "figure": "fig:detect",
+ "generator": "paper/scripts/figs/fig_detect.py",
+ "inputs": [
+  {
+   "path": "bench/results/exp/detect/detect-20261030/clean.jsonl",
+   "sha256": "f0477c74626af6481fd5bfea135197bb7c45f36a2e88bccf27a95e58a98f0036"
+  },
+  {
+   "path": "bench/results/exp/detect/detect-20261030/mutate.jsonl",
+   "sha256": "3869b3d996c56c51f855cd58b5336d9801370cdf05e8a43ce14c02afc92d8da4"
+  },
+  {
+   "path": "packages/mutate/catalog.json",
+   "sha256": "a0564be2246aa7937581aba99472451f7a492e4648bd257061430b4f60d59603"
+  }
+ ],
+ "run": "detect-20261030",
+ "values": {
+  "endLabel": "bar-end number: flagged/silent",
+  "groups": [
+   {
+    "flagged": 36,
+    "id": "checked",
+    "label": "flagged 36 of 65 silent",
+    "silent": 65,
+    "title": "Coupled to a contract kind the shop contracts contain"
+   },
+   {
+    "flagged": 7,
+    "id": "other",
+    "label": "flagged 7 of 114 silent",
+    "silent": 114,
+    "title": "Not coupled (other checks may still flag)"
+   }
+  ],
+  "legend": [
+   "silent, flagged",
+   "silent, missed",
+   "tool error (loud)"
+  ],
+  "operators": [
+   {
+    "applicable": 31,
+    "flagged": 16,
+    "group": "checked",
+    "label": "16/31",
+    "missed": 15,
+    "name": "numeric ×100",
+    "op": "M1",
+    "silent": 31,
+    "toolError": 0
+   },
+   {
+    "applicable": 31,
+    "flagged": 16,
+    "group": "checked",
+    "label": "16/30",
+    "missed": 14,
+    "name": "numeric ÷100",
+    "op": "M2",
+    "silent": 30,
+    "toolError": 1
+   },
+   {
+    "applicable": 2,
+    "flagged": 2,
+    "group": "checked",
+    "label": "2/2",
+    "missed": 0,
+    "name": "truncate array to 5",
+    "op": "M6",
+    "silent": 2,
+    "toolError": 0
+   },
+   {
+    "applicable": 1,
+    "flagged": 1,
+    "group": "checked",
+    "label": "1/1",
+    "missed": 0,
+    "name": "ISO-8601 to epoch ms",
+    "op": "M8",
+    "silent": 1,
+    "toolError": 0
+   },
+   {
+    "applicable": 1,
+    "flagged": 1,
+    "group": "checked",
+    "label": "1/1",
+    "missed": 0,
+    "name": "stale timestamp (−400 d)",
+    "op": "M13",
+    "silent": 1,
+    "toolError": 0
+   },
+   {
+    "applicable": 16,
+    "flagged": 0,
+    "group": "checked",
+    "label": "0 silent (all tool errors)",
+    "missed": 0,
+    "name": "phantom write",
+    "op": "M14",
+    "silent": 0,
+    "toolError": 16
+   },
+   {
+    "applicable": 0,
+    "flagged": 0,
+    "group": "checked",
+    "label": "not applicable (no eligible call)",
+    "missed": 0,
+    "name": "epoch s/ms",
+    "op": "M9",
+    "silent": 0,
+    "toolError": 0
+   },
+   {
+    "applicable": 31,
+    "flagged": 0,
+    "group": "other",
+    "label": "0/31",
+    "missed": 31,
+    "name": "unknown enum value",
+    "op": "M10",
+    "silent": 31,
+    "toolError": 0
+   },
+   {
+    "applicable": 30,
+    "flagged": 0,
+    "group": "other",
+    "label": "0/30",
+    "missed": 30,
+    "name": "string perturbation",
+    "op": "M11",
+    "silent": 30,
+    "toolError": 0
+   },
+   {
+    "applicable": 25,
+    "flagged": 0,
+    "group": "other",
+    "label": "0/25",
+    "missed": 25,
+    "name": "identity swap",
+    "op": "M12",
+    "silent": 25,
+    "toolError": 0
+   },
+   {
+    "applicable": 32,
+    "flagged": 0,
+    "group": "other",
+    "label": "0/11",
+    "missed": 11,
+    "name": "number to string",
+    "op": "M7",
+    "silent": 11,
+    "toolError": 21
+   },
+   {
+    "applicable": 32,
+    "flagged": 3,
+    "group": "other",
+    "label": "3/8",
+    "missed": 5,
+    "name": "drop field",
+    "op": "M4",
+    "silent": 8,
+    "toolError": 24
+   },
+   {
+    "applicable": 32,
+    "flagged": 3,
+    "group": "other",
+    "label": "3/7",
+    "missed": 4,
+    "name": "rename field (synonym)",
+    "op": "M3",
+    "silent": 7,
+    "toolError": 25
+   },
+   {
+    "applicable": 32,
+    "flagged": 1,
+    "group": "other",
+    "label": "1/2",
+    "missed": 1,
+    "name": "null field",
+    "op": "M5",
+    "silent": 2,
+    "toolError": 30
+   }
+  ],
+  "xlabel": "recorded v1 calls the operator applies to"
+ }
+}

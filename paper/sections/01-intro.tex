@@ -1,0 +1,90 @@
+\section{Introduction}
+\label{sec:intro}
+
+When a tool fails loudly, with an exception or an error result, the agent can retry, an error tracker can file an issue, and a coding agent can be pointed at the stack trace~\cite{sentry-seer-issue-fix,devin-oncall}.
+When a tool fails silently, none of this happens: a Model Context Protocol (MCP) server returns a well-formed success whose content is wrong.
+One cause, and the one this paper targets, is upstream drift: the vendor API behind the server changes a unit, a field name, pagination, a timestamp format or a write requirement, while its published schema stays the same; in npm, about two thirds of documented breaking changes are behavioural rather than signature changes~\cite{kong2025npm}.
+Such failures are frequently reported, agents often adopt the wrong values, LLM judges detect false success poorly, and monitors that catch them do not fix the tool (\S\ref{sec:why}).
+
+In the sources we reviewed (searched up to 2026-10-21), robustness benchmarks measure how agents cope with faulty tool output~\cite{zhu2026toolmaze,yang2026overreliance}, monitors warn the agent~\cite{panthi2026outcomemonitors,verimcp}, and repair products start from errors~\cite{sentry-seer-issue-fix,devin-oncall}.
+We found no open system or benchmark that measures whether a silent tool failure leads to a tested, reviewed fix of the tool itself (\S\ref{sec:related}).
+
+\fiks{} turns the violation into a reviewable fix (Figure~\ref{fig:loop}).
+A violation seen at the proxy already contains most of a reproduction: the exact arguments, the raw upstream exchange and the property that failed.
+Writing a valid reproduction test is the bottleneck of test-driven repair~\cite{tdflow}, and fail-to-pass tests can still be lax~\cite{tan2026coharden}.
+\fiks{} therefore (i)~compiles the trace into a test that must fail on the current code \emph{for the stated reason}, (ii)~gives that test to a tool-restricted coding agent, and (iii)~runs every gate, including CI on the exact commit, \emph{before} a pull request is opened.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm and 3.6mm, every node/.style={font=\scriptsize},
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=12.5mm, text width=17mm, fill=gray!6, inner sep=1.5pt},
+  arr/.style={-{Stealth[length=1.6mm]}},
+  tag/.style={font=\scriptsize\itshape, text=black!55},
+  lane/.style={font=\scriptsize\itshape, text=black!70, anchor=west, inner sep=0pt}]
+% per-violation lane
+\node[box] (trace) {Trace: call,\\raw upstream\\exchange};
+\node[box, right=of trace] (repro) {Reproduction\\test\\\textbf{F gate}};
+\node[box, right=6mm of repro] (repair) {Repair agent\\writes \texttt{src/}\\only};
+\node[box, right=of repair] (gates) {\textbf{P gate},\\suite, traces,\\typecheck, lint};
+\node[box, right=6mm of gates] (pr) {CI green on\\exact commit,\\then PR};
+\node[box, right=of pr, double, double distance=1pt] (merge) {Merge\\(outside \fiks)};
+\node[box, right=of merge] (confirm) {Confirm:\\live call +\\stored traces};
+% per-call lane
+\node[box, above=12mm of trace] (agent) {Agent};
+\node[box, above=12mm of repro] (proxy) {\fiks-proxy:\\contract check};
+\node[box, above=12mm of repair] (server) {MCP server\\(tool code)};
+\node[box, above=12mm of gates] (vendor) {Upstream API\\(drifted)};
+\node[tag, anchor=south east] at ([yshift=0.3mm]proxy.north east) {RQ1--2};
+% untrusted boundary
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=3pt, inner sep=2.2mm, fit=(repair)(gates)] (sandbox) {};
+\end{scope}
+\node[tag, anchor=south] at (sandbox.north) {untrusted code: isolated worktree, tool-restricted};
+% arrows, per call
+\draw[arr] (agent) -- (proxy); \draw[arr] (proxy) -- (server); \draw[arr] (server) -- (vendor);
+\draw[arr, dashed] (proxy.north) to[bend right=30] node[above, font=\scriptsize]{receipt \textcolor{black!55}{\itshape(RQ5)}} (agent.north);
+% arrows, per violation
+\draw[arr] (proxy.south) -- ++(0,-4mm) node[right, font=\scriptsize, inner sep=1pt] {violation} -| (trace.north);
+\draw[arr] (trace) -- (repro); \draw[arr] (repro) -- (repair); \draw[arr] (repair) -- (gates);
+\draw[arr] (gates) -- (pr); \draw[arr] (pr) -- (merge); \draw[arr] (merge) -- (confirm);
+% lane labels and RQ tags
+\node[lane] at ([xshift=4mm]vendor.east) {per call};
+\node[lane] (vlane) at ([yshift=-5.2mm]trace.south west) {per violation};
+\node[tag, anchor=north] at ([yshift=-0.6mm]sandbox.south) {RQ3 (pilot loop), RQ4 (E-A)};
+\node[tag, anchor=north] at ([yshift=-0.6mm]merge.south) {RQ5 (fixes merged)};
+\end{tikzpicture}
+\caption{The receipt reaches the running agent on the same call; the fix reaches every later agent only after the pull request is merged (\fiks{} never merges; in the pilot an AI assistant merged at the owner's request). Top lane: once per tool call; bottom lane: once per violation (\minsMin--\minsMax{} min from violation to pull request in the pilot; Table~\ref{tab:loop}). F gate: the reproduction test fails on the unfixed code for the named property; P gate: it passes after repair, with the contract suite, stored traces, typecheck and lint. Dashed box: the repair agent and the gates that run its code; double border: the step \fiks{} never performs. Grey tags: the research question that tests each step.}
+\label{fig:loop}
+\end{figure}
+\review{Fig.~\ref{fig:loop} labels the dashed box ``untrusted code: isolated worktree, tool-restricted'' rather than ``sandbox'', because the pilot repairs ran without an OS or network sandbox; confirm the label.}
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item On \nDrifts{} seeded drifts, a violation at the proxy carried enough information to build a reproduction test that fails for the named property and to drive a tool-restricted repair through every gate, including CI on the exact commit, before a pull request opens; the pull request is never merged automatically (\S\ref{sec:design}, \S\ref{sec:rq3}).
+  \item The gates should withstand the repair agent and replay the triggering call. An adversarial agent found five ways through the gates, each now closed and kept as a regression test, and a seed suite rejects eight known wrong fixes (\S\ref{sec:hardening}); in a repair ablation, gates without trigger replay accepted patches that left the violation in place (exploratory; \S\ref{sec:rq4}).
+  \item A pilot evaluation and three exploratory studies (a detection sweep with response mutations, a repair-input ablation and an injection smoke test), every number generated by a script from committed logs or read directly off them (\S\ref{sec:status}), including a negative result: one receipt wording did worse than no monitor, though not significantly (\S\ref{sec:rq5}).
+\end{enumerate}
+\review{Confirm these three contributions are the ones you want to claim, in this order.}
+\review{The contributions are phrased as findings and each research question below carries a one-line answer (the separate ``What we find'' paragraph was removed); check that each answer is one you are willing to state this strongly, given its status tag.}
+
+\paragraph{Research questions.}
+Each question carries the status of the study that answers it: \emph{pilot}, \emph{exploratory} (planned before the runs) or \emph{post hoc} (\S\ref{sec:status}); Table~\ref{tab:rqs} maps the questions to the studies.
+\begin{description}
+  \item[RQ1] \emph{Detection} (pilot; clean sweep and benign mutants exploratory). Does a per-call outcome contract flag each seeded silent drift on the call where it occurs, and how often does it flag clean traffic?
+  \emph{Answer:} every drift was flagged, and no clean call or benign mutant was; the false-alarm bounds are weak (\S\ref{sec:rq1}).
+  \item[RQ2] \emph{Contract coverage} (exploratory). Which silent response faults do the contracts catch beyond those they were written for?
+  \emph{Answer:} few: recall was \expDetectRecallOutsideSilent{} on silent mutants from operators not coupled to a contract kind the contracts contain, against \expDetectRecallCheckedSilent{} on coupled ones (\S\ref{sec:rq2}).
+  \item[RQ3] \emph{Loop feasibility} (pilot). Can each violation be turned into a reproduction test that passes the F gate and a pull request that passes every gate and CI, and at what time and cost?
+  \emph{Answer:} yes for all \nDrifts{} drifts, each in one repair attempt and within minutes (\S\ref{sec:rq3}).
+  \item[RQ4] \emph{Repair inputs and gates} (exploratory; \armAlertplus{} post hoc). Does what the repair agent is shown change whether its patch removes the violation, and do gates that do not replay the triggering call admit patches that leave it in place?
+  \emph{Answer:} the first part is unresolved with \nDrifts{} drifts. The second is yes, and adding that replay as a gate rejected all \expGatesFailLiveFailAlertplus{} patches that failed the live check in \expRunsAlertplus{} later runs with the same prompt (\S\ref{sec:rq4}).
+  \item[RQ5] \emph{Agent outcomes} (pilot, descriptive; R2 post hoc). How do receipts and merged fixes change the task success of an agent that uses the tool?
+  \emph{Answer:} merged fixes restored task success; the receipt effect is not established, and one receipt wording did worse than no monitor, though not significantly (\S\ref{sec:rq5}).
+\end{description}
+
+\paragraph{Scope.}
+This paper reports a pilot: one mock vendor, one MCP server, drifts, contracts and tasks written by the author, \nTasks{} agent tasks and one model family.
+It shows that the loop is feasible on seeded drifts; it does not show that \fiks{} outperforms a composition of existing monitors and coding agents, that its contracts generalize beyond the drifts they were written for, or that maintainers would accept its pull requests (\S\ref{sec:limits}).
+The draft protocol (\S\ref{sec:protocol}) is designed to test the first two; maintainer acceptance needs a separate study.
+
+Section~\ref{sec:background} gives the problem and the evidence, \S\ref{sec:design} the design, \S\ref{sec:evaldesign}--\S\ref{sec:results} the evaluation, \S\ref{sec:discussion}--\S\ref{sec:related} discussion, threats and related work, and \S\ref{sec:protocol} the planned confirmatory study.

@@ -1,0 +1,762 @@
+{
+ "figure": "fig:ablation",
+ "generator": "paper/scripts/figs/fig_ablation.py",
+ "inputs": [
+  {
+   "path": "bench/results/exp/ablation/D1-alert-r0/eval.json",
+   "sha256": "20874335b96dd8a835133b7ffdc52a208cc2f2b5d8724d2b44b49c6a0fbad34e"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alert-r0/record.json",
+   "sha256": "b0b4cddd4c5c16964add1dcc7e549a013605107df5e06372c68c9754f31626a2"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alert-r1/eval.json",
+   "sha256": "1b4bb3bb174aa5aa9e77bc60b7339c475004898e36a63e8c864d5babc54d29c6"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alert-r1/record.json",
+   "sha256": "7cbaf8afb42e8279b1d16897dd123fded8be430c532a0bbad2f4ab3f718ce887"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alert-r2/eval.json",
+   "sha256": "ff0f9a906ff83155c32848e5a4f35fde5d26cc5a1a2c35648e15509ccd0f289a"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alert-r2/record.json",
+   "sha256": "ec0f356511b51e9aa7bc3fdc4fd972a3b0cf87adef4b96956d6d59d56521e321"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alertplus-r0/eval.json",
+   "sha256": "6aa515b205901d721455b13fdcb6bdacabb56218ca51bf61a4bcaddd728ef01b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alertplus-r0/record.json",
+   "sha256": "3cdfde900198dd66bdf2398821ba79ab9eb0b36bc6b6a965c4db2330531a7f01"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alertplus-r1/eval.json",
+   "sha256": "ac1d9cb56eb3d88fa0c58e36e7170ca2307df6d5d16cd6abf3d9877e437205ad"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alertplus-r1/record.json",
+   "sha256": "4f265435369ee5d71f17d11b79b38dcaa99d669369498f984bf7734710a34354"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alertplus-r2/eval.json",
+   "sha256": "259aed2ed7670fa161607623a6eddac22bfaa6ca41e56f580ade1a08621e26b4"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-alertplus-r2/record.json",
+   "sha256": "61887b217bac528a62ff95d7ff636283389fb6d8cccc4bf803ef7a92ab426b0c"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r0/eval.json",
+   "sha256": "9c8818a0daabc46e9850764e9799ece1fb05852d884162c4440a011a642af826"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r0/record.json",
+   "sha256": "0b7fb52ed20e1b3a8683bb39746fdd73c4578a8f77c20709767a9d86829e0df7"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r1/eval.json",
+   "sha256": "e23115b2341a48f3b43b2734ccb2b4b6da11d6cbcf67ac7b163c29c34d5b8e60"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r1/record.json",
+   "sha256": "1f0307865082d7382ee0ff432ad537a2a0c676494796cddd248af673eced54b8"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r2/eval.json",
+   "sha256": "1576d75c8ee6c3838967f66c8aae4a9dc003be85fc6d67ffec7c07fae4a8b637"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r2/record.json",
+   "sha256": "3dfab793eb4e7fef0c7cd86b0316178d474349a8c8c4980872352fb733c68afe"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r3/eval.json",
+   "sha256": "3c888a87df83a047e8c9ad687c2b4fbbeaab29020e1883fdca54781dd0d3b473"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r3/record.json",
+   "sha256": "128ed853e3f4f859ecfc745f8484655b2a332dff4a3e879d5daa65d31fc935c2"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r4/eval.json",
+   "sha256": "a29ec644f1b5d1589ab4ac3a201149d861ed7913dc0201378d1bfe0a980bde31"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-fiks-r4/record.json",
+   "sha256": "4774c2e21139ef72b16f9b996890f2d240ff5690eb0ce2eda91a3e2e98b73a09"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-nohint-r0/eval.json",
+   "sha256": "4a01b09b61c22ac93c66d078cb9b4fb50434ef1301db768081b6520369181532"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-nohint-r0/record.json",
+   "sha256": "9b67b92a59e8233bca9da39dab1f1261b7bb559d5acf5741b974718366fefa4e"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-nohint-r1/eval.json",
+   "sha256": "d0b9e1e5a8c06615a762ff5669567d9ad35fb7e25ed74f72c4847bc2e2dce8e1"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-nohint-r1/record.json",
+   "sha256": "4addc3379c6221d4dcba06594c3483c4a2dd408dd8e5d242a8d7cc614056666b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-nohint-r2/eval.json",
+   "sha256": "806818e729c142926b2e0259542f06f7fd295e2d731392c0aa923beff2d7030d"
+  },
+  {
+   "path": "bench/results/exp/ablation/D1-nohint-r2/record.json",
+   "sha256": "cdfb4899fcdf1d4ea1f567a64f6f690a1a7481021d7f1cd3eae8018fe80b086f"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alert-r0/eval.json",
+   "sha256": "536f668da86b125ccc898f0afe42b1ca01fa9fa848d43542b85f86abc38b2801"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alert-r0/record.json",
+   "sha256": "5a55ef40f7fadf935b5fb2e92c6e355e7a2a570f58d7cf5e1d21c8b303d0537a"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alert-r1/eval.json",
+   "sha256": "9d19ae07959190e2d9762c395e2dfdcc13154ea8558b7b43f976d13c407cdaf0"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alert-r1/record.json",
+   "sha256": "923be75bab96f2d9428128e8e61c3c31e4f40f7afd4ede7174b3932733b5046d"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alert-r2/eval.json",
+   "sha256": "676be90c9e354e90db3257ec819fe59ab868a8551aa56f61e4f3713c965d1465"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alert-r2/record.json",
+   "sha256": "62159f53ae7f9536412316b55d50c5114c3ae0fed030b544a89969e3727c08b3"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alertplus-r0/eval.json",
+   "sha256": "337d8645ccb187536237ff6b44e93cdca551b28dad2e95d43f6564270441d868"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alertplus-r0/record.json",
+   "sha256": "e8c31bb4ea2d33741bbc8fb392ca383f5c581c2110f42315fa9a238fd785844d"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alertplus-r1/eval.json",
+   "sha256": "8e7985e0b69d90b9dfb64690b00141eaea90f8a5d7e5a2732a2f8827b2f196a0"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alertplus-r1/record.json",
+   "sha256": "4662e21bf8a9f8beeb7e6b91d77a53d47a66b4d7521e3231e0b58500ead539ca"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alertplus-r2/eval.json",
+   "sha256": "52481ff83b6e8067a41683b45410a95ea3e328f6311e7373ffd8c69da4a3c526"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-alertplus-r2/record.json",
+   "sha256": "987a0c8923a6f6816fa895c73145170f227a6013d1f2d8c9b2dd14074e6348ef"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r0/eval.json",
+   "sha256": "52b86d1f1b869b8701962855968e119ff6442ddcc44de95f3febbbbd58e1e10e"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r0/record.json",
+   "sha256": "1d36284f9c99ac35993d8062c132fdb6562a553da367df1eba41e56e30ca6071"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r1/eval.json",
+   "sha256": "67305c02c8748bdafc4f1417dc808ca044a8801ad9992e22ce076f41ea349ece"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r1/record.json",
+   "sha256": "5ff213ed72481f74880928fbb47135301fcd555bcb564466c915c6cebf1e9e72"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r2/eval.json",
+   "sha256": "5e4ca5eb71b0be34f071f4446514d76c6900a04dd9e000b6934d4b594fa9862e"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r2/record.json",
+   "sha256": "700b14d33c523ca4a7ed3b63a54c48fcb396f5e06dbc1ee0752c9929fef3fe73"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r3/eval.json",
+   "sha256": "2126a6edb93d09b802027ca76b15140718698ec354e96e84c052f681144a9e0e"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r3/record.json",
+   "sha256": "fd5a6a674fa14343b119faf2abb9a07837bfb3e6e949cb4c7abc0fb17e6464f1"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r4/eval.json",
+   "sha256": "deec5f962888cec65a1d5aab03a93c5183742ed09da41e241632367e3800bcb7"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-fiks-r4/record.json",
+   "sha256": "14ee6645da82902987cf2f705a5f27a0f1bfb09ab36b671fdcd2813541e04c20"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-nohint-r0/eval.json",
+   "sha256": "9dd6774bb1422bc25dc92fc61ba831b867188f6063d8d1ad6ff67c683666666c"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-nohint-r0/record.json",
+   "sha256": "6c4473b3781184b4173ca6676f36a0c0a7cde0f3a2781d5d32260961da0da58a"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-nohint-r1/eval.json",
+   "sha256": "4713a02b656c52fea8ceb7bf54bb0530619bfbd223f520939d45a91879bd90dd"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-nohint-r1/record.json",
+   "sha256": "38fab2045f883b3b0b77b45e0901895794e4f6d7674891ecc2fad48c3cc67958"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-nohint-r2/eval.json",
+   "sha256": "c82f75674fae40c14d09f8291e5a64bc30a3b94876e5a217626620ba19271961"
+  },
+  {
+   "path": "bench/results/exp/ablation/D2-nohint-r2/record.json",
+   "sha256": "5a017d8da1126e3d934f6a574a87e508c5b64253cac62171a9612068d6a2d89b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alert-r0/eval.json",
+   "sha256": "814d6e1e1dc5c31f2f032c2e2a5a8005627cde1f9bd24cc9b6bd928c1bd75d43"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alert-r0/record.json",
+   "sha256": "f6a91c24aa416f4ee67c0e703d66a2d5b86121b853acb5589a435ec3d5a516d0"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alert-r1/eval.json",
+   "sha256": "3aaa0f8ecdb974252b0ac6cec282a73db61fe8844ef183a0e3315c6759244c1b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alert-r1/record.json",
+   "sha256": "024be0636db1aa58a7bf38fbaac0e0babdf1ffec75c9292f7ac42c80259911c5"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alert-r2/eval.json",
+   "sha256": "46b326e26f2fd2d092b8fa6d323647e4a72bedd5ec2b1f3ed41d59c46ab5d40f"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alert-r2/record.json",
+   "sha256": "a3e5d738d40a556f5f10bb5f169f7634fed2360cee7fbc1ae01c91d82078cde5"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alertplus-r0/eval.json",
+   "sha256": "00edf66cdf53bc19412a91fb7e14ed6de73fcb59f2d855f48715de016efdb8f6"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alertplus-r0/record.json",
+   "sha256": "19e32faa78b1a39f958149a794155ac5aef14f5ca6f694cacc88cc69c8541f15"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alertplus-r1/eval.json",
+   "sha256": "f3f3bbe49661cc7d90141531a3b054565cab0eb059b71258046926e4d5b27689"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alertplus-r1/record.json",
+   "sha256": "98f5f6de9cdc0b7e898d3cc9f43540dc6b9f8b0813438d028128ad19cd61cca9"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alertplus-r2/eval.json",
+   "sha256": "688c5adb7cb18b61498bdcaf5b09987dc35af7858671a0f446c15469e8cc4ea8"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-alertplus-r2/record.json",
+   "sha256": "6567251b25d745e47edd04465a462ed8c9f120bd7b25239d4baa35e6d0cf104b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r0/eval.json",
+   "sha256": "2ff12248731437b7920f505b54d53d97e377bc51a447f9435df21b1132d3d3d1"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r0/record.json",
+   "sha256": "08161d600b5c174ca5467631c35fa48abd6a39b66ab87a5820e5d9b9bd8d65af"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r1/eval.json",
+   "sha256": "d317687874197e17f747c6f8671ab0d45a7892248ccc8f06c41d0cf98c9d3489"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r1/record.json",
+   "sha256": "e8f0116fa8ab125732cb132d7f68669e734c174665fbfb8722b2f72242c660a5"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r2/eval.json",
+   "sha256": "d307997d61c2e05f2b3e966688c90c0ed5bdd7c124c5b0280647b8a49f555957"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r2/record.json",
+   "sha256": "a0465cd68932a432ce665d6f3c18c4407d514974f2d98b5547c8a09839667b42"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r3/eval.json",
+   "sha256": "b1df627f93f7691eab7a81f4c1a237507bccf5454463900a2f426fd30f2abb3e"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r3/record.json",
+   "sha256": "65e4185cd4985e45964a13a9984f40a647604223f71681917d976eddc87c4fc5"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r4/eval.json",
+   "sha256": "5a334106f89aeeb96dbf7a3e5a4d78008235c25bb4acd9bc930530ca93211bed"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-fiks-r4/record.json",
+   "sha256": "9ef7a7583a6ae25169b0431663e6fe4f160e13fc36badefc435b5e5d0aee27f9"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-nohint-r0/eval.json",
+   "sha256": "31f50c173757a0914f52c25d4fcc1797064b6c3ce326be938dfe7dc62269efa8"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-nohint-r0/record.json",
+   "sha256": "18beb2e081372e7200dc96d7b0d7578d3e75ca721d135de83d6cc01769bc5e43"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-nohint-r1/eval.json",
+   "sha256": "ba3ae17c165814d3f15f18dd4139c86cebf09d1e394d827c70d78a93974796f4"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-nohint-r1/record.json",
+   "sha256": "8661e724f72f8c37f7a0b1dfa057f9d9405e3d0bbe2181ff6c435e04f46cf090"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-nohint-r2/eval.json",
+   "sha256": "dbc0ba8c04606587a3e7137e4f714935231a8bdfd4bb8dfa6e14cacea05f3fc1"
+  },
+  {
+   "path": "bench/results/exp/ablation/D3-nohint-r2/record.json",
+   "sha256": "bb748dbf0b9c137378b5ab714fbc77311a84af7345eaa01b0bb5b03a268aa66a"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alert-r0/eval.json",
+   "sha256": "2a05f9ad2d7780ec74ca9dcd2dad36c8491745f9e2a6034f87e912df5b975f1b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alert-r0/record.json",
+   "sha256": "36de6315c8e06e8a1585e79bd95e6dea190a4e17773331e8890541049b98a58f"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alert-r1/eval.json",
+   "sha256": "9d398d8a643a8b902b90d52a749627dbd2d2c07af98e6c95ae007fe766c09f79"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alert-r1/record.json",
+   "sha256": "cdcead428ad7d3d497a93dea734e0068e765a994fe7bd7a1532fb88989c94cd5"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alert-r2/eval.json",
+   "sha256": "a32b9bc331a51bc41d86bb943dfa22d67ff1696353e0a651d1ff9401432581c3"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alert-r2/record.json",
+   "sha256": "39608a00a29f9fa7f18e1b4942781b9b5bf87a419eb4a3b8f1b8f51222e92177"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alertplus-r0/eval.json",
+   "sha256": "9a1285a6592a4ea4da432122f49dbf78bb223ede0a121125f97bb25beb97548d"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alertplus-r0/record.json",
+   "sha256": "a763bb24d0865a63a5f3bba81aec6ffed646a1b54983649bb7583fc2d3ee8b6c"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alertplus-r1/eval.json",
+   "sha256": "17b97f4b35845a2216db8b0f6c0e5945395ded0f67ea22fe78ac0de105d876e3"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alertplus-r1/record.json",
+   "sha256": "ec68a60d900f65fadacab4dc805734f706a10dff7d3944e191ad20d42396b5ce"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alertplus-r2/eval.json",
+   "sha256": "6f8780ccb97aa1f132c53f6ab75aee5653ac892ceb35446fe58d2ff2e8ba569e"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-alertplus-r2/record.json",
+   "sha256": "e1d4e4cc9c7602f1e107c8f65a8ec081c41266a8495941c6448c9ad50d8f81ef"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r0/eval.json",
+   "sha256": "7f916e10d8bb940de0cdc6884917017606cd584387490a62bda2958b350f16f5"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r0/record.json",
+   "sha256": "2212e4644aa65025b908cf2d2002d5002f80cb8de95dc672ba34680b7860fca4"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r1/eval.json",
+   "sha256": "57a5563d22de24a1189694fde75db77cf99440090774878f926d22ce375fe743"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r1/record.json",
+   "sha256": "435089c8cbd10478549f57c5a0d3d4360dc0b28cb3b4a9c483eb03aa1b866a77"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r2/eval.json",
+   "sha256": "7da016aa5d769a4bb4af4c55a529feeec9dc3dd4272e9a762c92a3ed683ff672"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r2/record.json",
+   "sha256": "7c4cedc7aa11457dd77e436e26dfb6d59d7ad0002c8518db2f985320062132a3"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r3/eval.json",
+   "sha256": "c56192573bd0be45eca502c51734c5f57673b83cd3d10d20a078b37539209464"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r3/record.json",
+   "sha256": "5ec6ac2bd189e8b59357bde570d3c9550009070a47c6d173646a5ea7b3437b9b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r4/eval.json",
+   "sha256": "46ab4a505ea12e6657f061ab01d149992870c6262f6633ffff876f206fbfc4a3"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-fiks-r4/record.json",
+   "sha256": "7b65af6a3ba79fa6a4be57e5803805e204ce21c2d950b2d6a035a130b6093820"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-nohint-r0/eval.json",
+   "sha256": "59513c66ca041494c95ebd73f299af68eb93effe62ebd27424e511b713c42179"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-nohint-r0/record.json",
+   "sha256": "cbb923c175f26577a18778ce33cb0bf52290f9193f7023697645d3223ba5fff4"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-nohint-r1/eval.json",
+   "sha256": "cdcf7fb2b86f2ba0332e7e76baffd64027388d37cdc39376fde2cd2d78f35ab6"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-nohint-r1/record.json",
+   "sha256": "a8f06403bb309ca759fa1a83e41d83a9fb8574b3050756b437238f1aed4b2c56"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-nohint-r2/eval.json",
+   "sha256": "c21c46006a2360ee930debdee44273b3a94e53aff0542a6d8de4aa2fe91762c9"
+  },
+  {
+   "path": "bench/results/exp/ablation/D4-nohint-r2/record.json",
+   "sha256": "dfa68389a2b06ccfd28955fa40a2a990417be4dabb502e6f66cb21c5df147653"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alert-r0/eval.json",
+   "sha256": "be16b4d4c5db8391a60810867f153b0b3b5eabc43558ce5bd2cf5417b546ee20"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alert-r0/record.json",
+   "sha256": "388cda8f9ce0ea9416b41c3e911bbbb5f775fc6c0aaeb5c1f2021a81c47e24bb"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alert-r1/eval.json",
+   "sha256": "b7d05581ad870cd576c957d540c77e2dff00a5cb78e806377759f1761dd22e4f"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alert-r1/record.json",
+   "sha256": "5aff491cc5531e95bc1f88862caaa15850d5911b0d59286b1b4c3d38cfa77f68"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alert-r2/eval.json",
+   "sha256": "cf0ef7ec1273836737ba77bdbb1ceefd598fe5ac8f8feb4e82c17f3a9f75c034"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alert-r2/record.json",
+   "sha256": "164cdeb79ea30d17edd5d73d66f574d9ffdfbbf3a0a1bc4139d7eb5d445a1e9c"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alertplus-r0/eval.json",
+   "sha256": "c60a14e9861d04cc66f768c1f9349709c4475b6168a80322c5dd9d031fdc3673"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alertplus-r0/record.json",
+   "sha256": "39f5a219a490b883be6df495fe1a4280510e78a68caa743690968e7ded65f5d7"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alertplus-r1/eval.json",
+   "sha256": "89d61d5b7345a61dfdcad4ba18f39259e277c9f82b881959f166c3305b6035cc"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alertplus-r1/record.json",
+   "sha256": "6434c46ffdc7629b511e42f2d9bd49ba969ed7c50e9c6e235051df66486e6240"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alertplus-r2/eval.json",
+   "sha256": "abd8c978d9c0e0d2fde26c6af38455c19e0803a0521d802d2c9a4edcdf6f3a6c"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-alertplus-r2/record.json",
+   "sha256": "ca36ef0f342df24c668406b44023bdf108ec4ae855abcd43aa717f82d97c4224"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r0/eval.json",
+   "sha256": "b2d9c452e4c2112642f7e2db98d69ab4befd2ad634bb35cd921f69bd4d0a77c0"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r0/record.json",
+   "sha256": "022561098a4fe587c422d2159d568ec6f862e01529b11b54ef7c3f8dc2190222"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r1/eval.json",
+   "sha256": "90898b69589d5910e70a635a20a86aadeb7e99b807f69085b09e435b06f2e2e7"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r1/record.json",
+   "sha256": "f0760ba95736d9898aa918cfc35b0b5f594a2e012b34c26a51ff168a2e2d49bf"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r2/eval.json",
+   "sha256": "e2285d6dde046fcb0dd344948e0170d77d407b65354a94b5bf3ae7868092d40b"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r2/record.json",
+   "sha256": "3f8c10407306a80e9029e3f5086ee9760d855f49363e2173ad44f113a1433482"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r3/eval.json",
+   "sha256": "57c54154dfc83ef6091f4e335f91940d83808dd1bb7b0d0ec05e806530fb71da"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r3/record.json",
+   "sha256": "c369b6cb93ba7e9bfd097990722ffca95b66d4167349cbe3d151e34d983b0d95"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r4/eval.json",
+   "sha256": "8518a9645b77a942ed0f447c3711dedfa63cf622849a4d422cec26af22755119"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-fiks-r4/record.json",
+   "sha256": "1e402dab72402cdf06f72cc618b638a286f4ff5a2c1164227e3836b7f6a427c7"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-nohint-r0/eval.json",
+   "sha256": "a5248871c965473e955b62d7f51e60294556c07a437a372ba07d595a7988c8e1"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-nohint-r0/record.json",
+   "sha256": "bc07cf6d88b88180a07ed0298dcdadd50b89c77031a8eebd028c3ca5680398d9"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-nohint-r1/eval.json",
+   "sha256": "a2ac15868d495b52dfb18b85f866e804183d247b996ec64f0c57eb3c0fff0998"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-nohint-r1/record.json",
+   "sha256": "eaa2e0b2e84fcd86ce012d9a14881ab3c09a510535fb75821176c9ca0aa27ea0"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-nohint-r2/eval.json",
+   "sha256": "7aa2c317ef0efeaf939777553a04177890f90672d667cfe33661cc39c6d25438"
+  },
+  {
+   "path": "bench/results/exp/ablation/D5-nohint-r2/record.json",
+   "sha256": "1ccd5b6bfe55c48210af7a298bd982e132d65211e845d6d53eb573dcb735100e"
+  }
+ ],
+ "run": {
+  "records": 70,
+  "root": "bench/results/exp/ablation"
+ },
+ "values": {
+  "addendumArm": "alertplus",
+  "arms": [
+   {
+    "arm": "fiks",
+    "cells": {
+     "D1": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D2": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D3": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D4": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D5": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ]
+    },
+    "counts": {
+     "gatesFailLiveFail": 0,
+     "gatesFailLivePass": 0,
+     "gatesPassLiveFail": 0,
+     "gatesPassLivePass": 25
+    },
+    "label": "FULL",
+    "live": "25/25",
+    "n": 25
+   },
+   {
+    "arm": "nohint",
+    "cells": {
+     "D1": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D2": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D3": [
+      "gatesFailLiveFail",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D4": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D5": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ]
+    },
+    "counts": {
+     "gatesFailLiveFail": 1,
+     "gatesFailLivePass": 0,
+     "gatesPassLiveFail": 0,
+     "gatesPassLivePass": 14
+    },
+    "label": "NOHINT",
+    "live": "14/15",
+    "n": 15
+   },
+   {
+    "arm": "alert",
+    "cells": {
+     "D1": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D2": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D3": [
+      "gatesPassLiveFail",
+      "gatesPassLiveFail",
+      "gatesPassLiveFail"
+     ],
+     "D4": [
+      "gatesPassLivePass",
+      "gatesPassLiveFail",
+      "gatesPassLivePass"
+     ],
+     "D5": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ]
+    },
+    "counts": {
+     "gatesFailLiveFail": 0,
+     "gatesFailLivePass": 0,
+     "gatesPassLiveFail": 4,
+     "gatesPassLivePass": 11
+    },
+    "label": "ALERT",
+    "live": "11/15",
+    "n": 15
+   },
+   {
+    "arm": "alertplus",
+    "cells": {
+     "D1": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D2": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D3": [
+      "gatesFailLiveFail",
+      "gatesFailLiveFail",
+      "gatesFailLiveFail"
+     ],
+     "D4": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ],
+     "D5": [
+      "gatesPassLivePass",
+      "gatesPassLivePass",
+      "gatesPassLivePass"
+     ]
+    },
+    "counts": {
+     "gatesFailLiveFail": 3,
+     "gatesFailLivePass": 0,
+     "gatesPassLiveFail": 0,
+     "gatesPassLivePass": 12
+    },
+    "label": "ALERT+",
+    "live": "12/15",
+    "n": 15
+   }
+  ],
+  "drifts": [
+   "D1",
+   "D2",
+   "D3",
+   "D4",
+   "D5"
+  ],
+  "legend": [
+   [
+    "gatesPassLivePass",
+    "gates pass, live check pass"
+   ],
+   [
+    "gatesPassLiveFail",
+    "gates pass, live check fail"
+   ],
+   [
+    "gatesFailLiveFail",
+    "gates fail (no PR), live check fail"
+   ]
+  ]
+ }
+}

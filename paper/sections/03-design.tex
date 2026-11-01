@@ -1,0 +1,64 @@
+\section{Design of \fiks}
+\label{sec:design}
+
+\subsection{Outcome contracts and receipts}
+\label{sec:contracts}
+A contract is a per-tool list of invariants evaluated on each successful result (Table~\ref{tab:vocab}).
+Most kinds resemble schema and anomaly checks in data validation systems~\cite{tfdv-2019}; two kinds use the proxy's position between tool and upstream.
+\texttt{equalsUpstream} compares a result field with the field the upstream actually sent in the same call, and \texttt{readAfterWrite} re-reads a created resource from the upstream to confirm a write persisted.
+Each verdict is \emph{verified}, \emph{violated} or \emph{unverifiable}.
+The proxy attaches a receipt to the result in three places: MCP \texttt{\_meta}, a final text block, and a field in \texttt{structuredContent}, because some clients show the model only the structured content.
+A receipt states the violated property, the upstream facts the proxy observed, and what the agent should not do with the value. The receipt for D2 (rename) reads:
+\begin{lstlisting}
+[fiks] VIOLATED get_product: price is null, but p-1001 should have one; vendor sent unit_amount = 1199 (in 20-2000 USD). Don't say there is no price; if you use the vendor value, say unconfirmed.
+\end{lstlisting}
+
+\begin{table}[t]
+\centering\small
+\caption{Most contract kinds are standard data-quality checks; the last two rely on the upstream exchange of the same call, which the proxy records.}
+\label{tab:vocab}
+\begin{tabular}{ll}
+\toprule
+Kind & Checks \\
+\midrule
+\texttt{range} & numeric field within $[\min,\max]$ in a stated unit \\
+\texttt{notNull}, \texttt{nonEmpty} & field present / list non-empty for known-good inputs \\
+\texttt{unique} & no duplicate ids in a list \\
+\texttt{countMatchesTotal} & returned items equal the reported total \\
+\texttt{freshness} & timestamp within a plausible window of the call time \\
+\texttt{equalsUpstream} & field equals the upstream response's field (JSON or instant) \\
+\texttt{readAfterWrite} & a created resource can be read back from the upstream \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\review{Check that \S\ref{sec:design} describes the design you intend to defend (receipt channels, contract kinds, F/P gates, sandbox limits).}
+
+\subsection{Trace, reproduction test and the F gate}
+\label{sec:repro}
+On a violation the proxy stores a trace: tool, arguments, the raw upstream requests and responses recorded by an HTTP tap, the contract and the violated property ids.
+\fiks{} generates a reproduction test in the server's own repository that replays the recorded upstream exchange through the server's real code and asserts the contract.
+The \textbf{F gate} accepts the test only if it fails on the current code in every one of three runs (the current setting; Appendix~\ref{app:repro}) and the first failure line names exactly the target property ids; a test that fails for another reason, or passes, is rejected.
+This makes ``fails for the stated reason'' a deterministic check that needs no reference patch, unlike fail-to-pass validation against a gold patch~\cite{mundler2024swtbench} or heuristic checks on the failure~\cite{otter}.
+
+\subsection{Repair and gates}
+\label{sec:repair}
+A coding agent (Claude Agent SDK; \repairModel{} in the pilot) receives the violation, the trace and the reproduction test in an isolated git worktree.
+The prompt as first committed in \texttt{8c7daa8} and unchanged at \texttt{\fiksSha} (Appendix~\ref{app:prompts}; the D1--D3 and D5 pilot repairs ran from an uncommitted tree that predates that commit, and their prompts were not logged) also states that the vendor changed its behaviour without changing its published spec, and includes the tool's contract, each raw upstream response (truncated to 800 characters) and, when one exists, the path of the vendor v1 recording of the same call.
+It adds two general notes: responses carry a vendor version header with its dates before and after the change, and a fix may change which requests the tool sends (``a new header, extra pages'').
+These notes hint at the shape of the D1, D3 and D4 fixes.
+A tool-permission callback lets the agent write only under \texttt{src/}, run only the project's typecheck, lint and test commands, and read only inside the worktree; tests, fixtures and traces are hashed at the snapshot, and any change to them fails the run.
+
+When a correct fix changes upstream requests (for example, a new required header), \fiks{} itself re-records the affected fixtures from the committed recordings with a frozen clock, in a separate commit containing only re-recordings.
+The \textbf{P gate} then requires the reproduction test to pass, together with the full contract suite, every stored trace, typecheck and lint.
+\fiks{} pushes the branch, waits for CI on that exact commit, and opens a pull request only if CI is green; if the pull request's head differs from the commit that passed CI, it is closed.
+The pull request body states what broke, the trace, the test, the diff, before/after results and the gate outcomes, and says that a green suite is not a proof of correctness.
+\fiks{} never merges. After a merge, \texttt{fiks confirm} re-runs each repaired call live and replays every stored trace.
+
+\subsection{Hardening the gates against the repair agent}
+\label{sec:hardening}
+The repair agent is untrusted: its code runs during the gates and can try to change what they see.
+During development a separate agent attacked the gates as an adversary over six rounds and found five ways through (Appendix~\ref{app:seed}).
+Each is closed and kept as a regression test that now ends in \texttt{gate\_failed} with no pull request.
+\fiks{} also disables git hooks for its own git calls and treats a refused re-recording as a failed gate.
+A second suite checks that the seed contracts accept real fixes and reject eight wrong fixes an agent might plausibly write (Table~\ref{tab:seed}); \S\ref{sec:limits} lists two wrong fixes that still pass.

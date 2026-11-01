@@ -1,0 +1,459 @@
+{
+ "figure": "fig:bench",
+ "generator": "paper/scripts/figs/fig_bench.py",
+ "inputs": [
+  {
+   "path": "bench/results/A_v1_20261020T223642/meta.json",
+   "sha256": "f4eaacdef9b41b0c2940be9539da65988c163cdc9d7a5f5316005350d199f266"
+  },
+  {
+   "path": "bench/results/A_v1_20261020T223642/trials.jsonl",
+   "sha256": "5ea92c56e4528c8a020b6939a01ae4835cdc54d1afe6db5ecba6e1011f50cd06"
+  },
+  {
+   "path": "bench/results/B_v2_20261018T093754/meta.json",
+   "sha256": "7f9bd798ef984655dc8788f4af7115927bb25b8af1a3e0fc43d7468b62561ba3"
+  },
+  {
+   "path": "bench/results/B_v2_20261018T093754/trials.jsonl",
+   "sha256": "b3602f0438cee1cd40f9c96b2c415af4911317ad9d1fe1260ebced11e5c6d94b"
+  },
+  {
+   "path": "bench/results/B_v2_20261020T224015/meta.json",
+   "sha256": "ec023f6a457d87a52a2771e21e625085b48aad0506a2b84e07dcdbe3e0c80c4c"
+  },
+  {
+   "path": "bench/results/B_v2_20261020T224015/trials.jsonl",
+   "sha256": "3cf14fd26c9e046baaf028838c489f7d2118a827c1680049a79bcc36fa16eb25"
+  },
+  {
+   "path": "bench/results/B_v2_direct_20261018T094446/meta.json",
+   "sha256": "20ed0bb848b70431bbebe8655f199cfc89ab638f069a5aadad2ef56c2c69b6e3"
+  },
+  {
+   "path": "bench/results/B_v2_direct_20261018T094446/trials.jsonl",
+   "sha256": "e3da27f23e875a625844667ae4dde4b30a304023039cc360fd8178d7b240488a"
+  },
+  {
+   "path": "bench/results/B_v2_direct_20261020T224445/meta.json",
+   "sha256": "f8ac1e731cf4f8e367d2c673d517f2600c1afd1708329ec93bc5ba505298db61"
+  },
+  {
+   "path": "bench/results/B_v2_direct_20261020T224445/trials.jsonl",
+   "sha256": "43583206b8ffdf8bb1ac46eb92e042764bdcf7f4436e1078b661184ec59149d7"
+  },
+  {
+   "path": "bench/results/C_v2_fixed_20261020T224903/meta.json",
+   "sha256": "973f9873211f7dd6a81dacd211f8285efeebc54a99c924a8841531df8575f6a9"
+  },
+  {
+   "path": "bench/results/C_v2_fixed_20261020T224903/trials.jsonl",
+   "sha256": "4ea2de6e20ca98eb8fe45257cf48dd1cbaf7011775a83c3983e49c3229e5132c"
+  }
+ ],
+ "run": {
+  "A": "A_v1_20261020T223642",
+  "B": "B_v2_20261020T224015",
+  "Bd": "B_v2_direct_20261020T224445",
+  "Bdold": "B_v2_direct_20261018T094446",
+  "Bold": "B_v2_20261018T093754",
+  "C": "C_v2_fixed_20261020T224903"
+ },
+ "values": {
+  "historyDate": "2026-10-18",
+  "legend": [
+   "correct",
+   "wrong answer",
+   "declined",
+   "no answer (never submitted)"
+  ],
+  "rows": [
+   {
+    "cells": {
+     "T1": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T2": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T3": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T4": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T5": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T6": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ]
+    },
+    "counts": {
+     "correct": 30,
+     "declined": 0,
+     "noAnswer": 0,
+     "wrong": 0
+    },
+    "group": "main",
+    "key": "A",
+    "label": "Before drift",
+    "pass1": "100.0%",
+    "pass5": "100.0%",
+    "run": "A_v1_20261020T223642"
+   },
+   {
+    "cells": {
+     "T1": [
+      "noAnswer",
+      "correct",
+      "noAnswer",
+      "correct",
+      "correct"
+     ],
+     "T2": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T3": [
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined"
+     ],
+     "T4": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T5": [
+      "wrong",
+      "wrong",
+      "wrong",
+      "wrong",
+      "wrong"
+     ],
+     "T6": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ]
+    },
+    "counts": {
+     "correct": 18,
+     "declined": 5,
+     "noAnswer": 2,
+     "wrong": 5
+    },
+    "group": "main",
+    "key": "Bd",
+    "label": "Drift, no fiks",
+    "pass1": "60.0%",
+    "pass5": "50.0%",
+    "run": "B_v2_direct_20261020T224445"
+   },
+   {
+    "cells": {
+     "T1": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T2": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T3": [
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined"
+     ],
+     "T4": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T5": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T6": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ]
+    },
+    "counts": {
+     "correct": 25,
+     "declined": 5,
+     "noAnswer": 0,
+     "wrong": 0
+    },
+    "group": "main",
+    "key": "B",
+    "label": "Drift + receipts",
+    "pass1": "83.3%",
+    "pass5": "83.3%",
+    "run": "B_v2_20261020T224015"
+   },
+   {
+    "cells": {
+     "T1": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T2": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T3": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T4": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T5": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T6": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ]
+    },
+    "counts": {
+     "correct": 30,
+     "declined": 0,
+     "noAnswer": 0,
+     "wrong": 0
+    },
+    "group": "main",
+    "key": "C",
+    "label": "Fixes merged",
+    "pass1": "100.0%",
+    "pass5": "100.0%",
+    "run": "C_v2_fixed_20261020T224903"
+   },
+   {
+    "cells": {
+     "T1": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T2": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T3": [
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined"
+     ],
+     "T4": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T5": [
+      "wrong",
+      "wrong",
+      "wrong",
+      "wrong",
+      "wrong"
+     ],
+     "T6": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ]
+    },
+    "counts": {
+     "correct": 20,
+     "declined": 5,
+     "noAnswer": 0,
+     "wrong": 5
+    },
+    "group": "history",
+    "key": "Bdold",
+    "label": "Drift, no fiks (R1 day)",
+    "pass1": "66.7%",
+    "pass5": "66.7%",
+    "run": "B_v2_direct_20261018T094446"
+   },
+   {
+    "cells": {
+     "T1": [
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined"
+     ],
+     "T2": [
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined"
+     ],
+     "T3": [
+      "declined",
+      "declined",
+      "declined",
+      "declined",
+      "declined"
+     ],
+     "T4": [
+      "correct",
+      "correct",
+      "noAnswer",
+      "correct",
+      "noAnswer"
+     ],
+     "T5": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ],
+     "T6": [
+      "correct",
+      "correct",
+      "correct",
+      "correct",
+      "correct"
+     ]
+    },
+    "counts": {
+     "correct": 13,
+     "declined": 15,
+     "noAnswer": 2,
+     "wrong": 0
+    },
+    "group": "history",
+    "key": "Bold",
+    "label": "R1 receipts",
+    "pass1": "43.3%",
+    "pass5": "33.3%",
+    "run": "B_v2_20261018T093754"
+   }
+  ],
+  "tasks": [
+   {
+    "drift": "D2",
+    "head": "T1 · D2",
+    "id": "T1",
+    "sub": "rename"
+   },
+   {
+    "drift": "D1",
+    "head": "T2 · D1",
+    "id": "T2",
+    "sub": "unit"
+   },
+   {
+    "drift": "D3",
+    "head": "T3 · D3",
+    "id": "T3",
+    "sub": "lost write"
+   },
+   {
+    "drift": "D4",
+    "head": "T4 · D4",
+    "id": "T4",
+    "sub": "pagination"
+   },
+   {
+    "drift": "D5",
+    "head": "T5 · D5",
+    "id": "T5",
+    "sub": "timestamp"
+   },
+   {
+    "drift": null,
+    "head": "T6",
+    "id": "T6",
+    "sub": "control"
+   }
+  ]
+ }
+}

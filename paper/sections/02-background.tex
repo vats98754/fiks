@@ -1,0 +1,56 @@
+\section{Background and motivation}
+\label{sec:background}
+
+\subsection{Problem definition}
+\label{sec:problem}
+
+Let a tool $\tau$ map arguments $x$ to a result $r=\tau(x)$ by calling an upstream service $U$; the call produces an upstream exchange $e=(\mathrm{req},\mathrm{resp})$.
+A \emph{silent failure} is a call where $r$ is a well-formed success (no exception, no \texttt{isError}, valid against the declared \texttt{outputSchema}) but $r$ misstates the state of $U$.
+The MCP specification lets a tool declare an \texttt{outputSchema} for its structured content, with output validation left to clients~\cite{mcp-spec-2026-07-28-tools}; a schema can check shape, not whether a price is in dollars or cents.
+
+We focus on \emph{upstream behavioural drift}: $U$ changes at time $t_0$ while its published specification and $\tau$'s code do not.
+From $t_0$ on, every call that touches the changed behaviour is silently wrong, for every agent, until $\tau$ is fixed.
+Three properties make this setting tractable for a closed loop:
+(a)~the violation is observable per call, because the proxy sees both $r$ and $e$;
+(b)~the trace $(x, e, r, \text{property})$ is a deterministic reproduction once $e$ is replayed;
+(c)~the fix belongs to $\tau$'s repository, so it can be proposed as a pull request and reviewed.
+
+\subsection{Motivating evidence}
+\label{sec:why}
+
+Four groups of findings motivate the design; Table~\ref{tab:evidence} pairs each finding with the design response.
+Silent tool faults occur; agents and their observers miss them; behaviour drifts while the schema stays the same; and existing repair loops start from errors or from existing failing tests.
+
+\begin{table}[tp]
+\centering\scriptsize
+\caption{Each design response in \fiks{} answers a published finding: checks run on successful results, outside the agent, against the raw upstream exchange, and every gate runs before the pull request opens. Findings are grouped by the four claims of \S\ref{sec:why}.}
+\label{tab:evidence}
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.69\linewidth}>{\raggedright\arraybackslash}p{0.25\linewidth}}
+\toprule
+Finding & \fiks{} design response \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Silent tool faults occur}} \\
+Agents are meant to obtain ground truth from the environment, such as tool results, at each step~\cite{anthropic2024agents}. In a survey of 41 practitioners, tool-response handling after a \emph{successful} call is the most frequently reported MCP fault type (66.67\%; documentation 64.52\%), and the authors recommend validating responses after successful invocation~\cite{taraghi2026realfaults}; an analysis of 833 MCP fault threads found servers returning well-formed successes despite incorrect behaviour~\cite{owotogbe2026mcpfaults}. & check every \emph{successful} result \\\addlinespace[2pt]
+The MCP reference memory server silently dropped new observations for existing entities in 47 of 130 agent runs~\cite{mcp-memory-4887}; an executable-contract audit found seven defects in agent-benchmark tools, including success messages for writes that never happened~\cite{bellibatlu2026contractaudit}. & read-after-write checks for mutating tools \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Agents and observers miss them}} \\
+When a production API silently accepts an invalid value, agents rarely notice (12\%) and never repair it; they tell the user nothing exists (41\%) or invent a figure (12\%)~\cite{li2026silentprobe}. Agents adopt corrupted but plausible returns at rates up to 68\% for web search~\cite{yang2026overreliance}, recover worst from implicit tool failures~\cite{zhu2026toolmaze} and, given empty or malformed success payloads, fabricated results in 56.6\% of valid responses~\cite{singh2026scapegoats}. & deterministic contracts outside the agent; receipt to the agent \\\addlinespace[2pt]
+No LLM-judge configuration exceeded AUROC 0.65 at detecting false success on $\tau^2$-bench~\cite{advani2026falsesuccess}; a gray failure can escape a system's own failure detectors while its applications experience it~\cite{huang2017grayfailure}; agent frameworks can alter valid MCP results after the wire~\cite{patodiya2026postwire}. & compare with the raw upstream exchange (\texttt{equalsUpstream}, \texttt{readAfterWrite}) \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Behaviour drifts under an unchanged schema}} \\
+Behavioural breaks dominate documented breaking changes in npm~\cite{kong2025npm}; spec diffs of unchanged documents are empty~\cite{oasdiff-breaking}. GitHub treats enum additions as non-breaking~\cite{github-breaking-changes}; an LLM gateway turned a safety refusal into a normal completion through a default branch for unknown enum values~\cite{litellm-23899}; a popular finance wrapper documents upstream prices that are sometimes 100$\times$ wrong (dollars vs cents) and ships a repair step for them~\cite{yfinance-price-repair}. & per-call checks on live results \\\addlinespace[2pt]
+A source-system upgrade can change a feature's meaning without tripping monitoring~\cite{breck2017mltestscore}; static analysis of 1{,}899 MCP servers flags bug patterns but not behavioural, data-dependent faults~\cite{hasan2025mcpfirstglance}. & per-call checks on live results \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Existing repair loops start elsewhere}} \\
+Monitors do not repair the tool~\cite{panthi2026outcomemonitors}; noisy alerts get silenced, and alerts are judged by whether they get fixed~\cite{polyzotis2018lifecycle,shankar2023brokendata}. & turn each violation into a fix proposal \\\addlinespace[2pt]
+Error-tracking autofix starts from errors, needs recurrence for automatic runs (at least 10 events in 14 days) and writes reproduction tests only on request~\cite{sentry-seer-issue-fix}; PostHog's agent adds a regression test, which its documentation does not require to fail first, and fixes CI after opening the pull request~\cite{posthog-anatomy-pr}; industrial agentic repair starts from an existing failing test~\cite{maddila2025metaagent}. & trigger is the runtime violation; test built from its trace \\\addlinespace[2pt]
+A valid reproduction test is the repair bottleneck~\cite{tdflow}; fail-to-pass tests can be lax~\cite{tan2026coharden} and can admit partial patches~\cite{swe-doctor}. & reproduction test that must fail for the named property (F gate) \\\addlinespace[2pt]
+Each failed CI check on an agent-authored pull request is associated with about 15\% lower merge odds~\cite{ehsani2026failedagenticprs}. & CI on the exact commit before the PR \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+An informal Reddit thread on benchmarks practitioners wish existed (accessed 2026-10-24) asked for related settings, such as tools that return garbage and writes whose response is lost~\cite{reddit2026benchmarkwish}.
+The thread is self-selected and unverified, so we treat it as motivation only; Appendix~\ref{app:thread} summarizes it.
+\review{The practitioner paragraph cites a Reddit thread. Keep it (motivation, clearly labelled) or drop it (some reviewers discount forum sources)?}
+\review{\S\ref{sec:why} is now carried by Table~\ref{tab:evidence}: the prose paragraphs were folded into it and the secondary figures dropped in round 1 (64.52\%, 833 threads, seven defects, 41\%/12\%, 1,899 servers, 10 events in 14 days, dollars vs cents) are restored there. Two design responses are new row labels (``read-after-write checks for mutating tools'' and ``trigger is the runtime violation; test built from its trace''); check them.}
